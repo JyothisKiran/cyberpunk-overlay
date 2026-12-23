@@ -372,9 +372,15 @@
   function createEffects(root, revealTheme) {
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const forcedColors = matchMedia("(forced-colors: active)");
+    const listeners = new AbortController();
     const animations = new Set();
     const timers = new Set();
+    const contentSlices = [];
     const phase = "data-cp-effect-phase";
+    const preset = "data-cp-fx-preset";
+    const originalPreset = root.getAttribute(preset);
+    const sensitive = "input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='textbox'], [role='combobox'], [role='spinbutton']";
+    const excluded = sensitive + ", form, pre, code, script, style, [aria-hidden='true'], [data-cp-overlay]";
     const screen = layer("screen");
     const hud = layer("hud");
     const scanner = part(screen, "scanner");
@@ -385,6 +391,7 @@
     let settings;
     let online = false;
     let lastHover = -Infinity;
+    let lastInput = -Infinity;
     let sweepNext = true;
 
     function layer(name) {
@@ -408,6 +415,12 @@
 
     function canMove() {
       return !document.hidden && !reducedMotion.matches && !forcedColors.matches;
+    }
+
+    function canGlitch() {
+      return canMove() && !document.activeElement?.closest(sensitive)
+        && document.getSelection()?.isCollapsed !== false
+        && performance.now() - lastInput >= settings.inputQuietMs;
     }
 
     function later(callback, delay) {
@@ -440,7 +453,13 @@
       timers.clear();
       for (const animation of animations) animation.cancel();
       animations.clear();
+      clearSlices();
       screen.removeAttribute(phase);
+    }
+
+    function clearSlices() {
+      for (const slice of contentSlices) slice.remove();
+      contentSlices.length = 0;
     }
 
     function distort(element, distance, duration, delay, opacity) {
@@ -453,29 +472,76 @@
       ], { duration, delay });
     }
 
-    function fragment(duration, delay, strength, bounds) {
+    function fragment(duration, delay, localHeading) {
+      const regions = readContentRegions(localHeading, excluded);
+      const sliceRows = [];
+      regions.forEach((region, index) => {
+        const total = localHeading ? Math.min(6, settings.sliceCount) : settings.sliceCount;
+        const count = Math.floor(total / regions.length) + Number(index < total % regions.length);
+        const source = renderContentRegion(region, settings);
+        if (!source) return;
+        for (let part = 0; part < count; part++) {
+          const interval = region.height / count;
+          const y = Math.floor(interval * (part + random(0, 0.23)));
+          const height = Math.min(region.height - y, Math.max(1, Math.floor(interval * random(0.62, 0.94))));
+          const direction = (part + index) % 2 === 0 ? 1 : -1;
+          const distance = direction * random(settings.displacementMin, settings.displacementMax * (localHeading ? 0.66 : 1));
+          const clip = document.createElement("canvas");
+          const scale = source.width / region.width;
+          clip.width = source.width;
+          clip.height = Math.max(1, Math.round(height * scale));
+          const context = clip.getContext("2d");
+          if (!context) continue;
+          context.drawImage(source, 0, Math.round(y * scale), source.width, clip.height, 0, 0, clip.width, clip.height);
+          corruptSlice(context, settings, direction);
+          clip.setAttribute("data-cp-effect-part", "content-slice");
+          clip.setAttribute("data-cp-effect-source", region.kind);
+          Object.assign(clip.style, {
+            left: region.x + "px", top: (region.y + y) + "px",
+            width: region.width + "px", height: height + "px",
+          });
+          contentSlices.push(clip);
+          screen.appendChild(clip);
+          sliceRows.push(region.y + y);
+          distort(clip, distance, duration * random(0.76, 0.91), delay + duration * random(0, 0.08), 0.97);
+        }
+      });
+      if (localHeading) return;
+
       bands.forEach((band, index) => {
-        const height = bounds ? random(1.5, 5) : random(2, 13);
-        const top = bounds
-          ? `${bounds.top + bounds.height * (index + random(0, 0.65)) / bands.length}px`
+        band.style.top = index % 2 === 0 && sliceRows[index] !== undefined
+          ? `${sliceRows[index] + random(-2, 4)}px`
           : `${(index + random(0.12, 0.84)) * 100 / bands.length}%`;
-        band.style.top = top;
-        band.style.height = `${height}px`;
-        band.style.left = bounds ? `${bounds.left}px` : "-48px";
-        band.style.width = bounds ? `${bounds.width}px` : "calc(100% + 96px)";
+        band.style.height = `${random(2, 12)}px`;
+        band.style.left = `${random(-8, 22)}%`;
+        band.style.width = `${random(48, 102)}%`;
         band.style.setProperty("--cp-fx-break", `${random(12, 38)}%`);
         const direction = index % 2 ? -1 : 1;
-        distort(band, direction * settings.displacement * strength * random(0.45, 1),
-          duration * random(0.68, 0.87), delay + duration * random(0, 0.12), bounds ? 0.45 : 0.52);
+        distort(band, direction * random(settings.displacementMin, settings.displacementMax),
+          duration * random(0.68, 0.87), delay + duration * random(0, 0.12), settings.noise);
       });
 
-      if (bounds) return;
       slices.forEach((slice, index) => {
         const top = index * 33 + random(0, 11);
         slice.style.clipPath = `inset(${top}% -32px ${100 - top - random(10, 20)}% -32px)`;
-        distort(slice, (index % 2 ? -1 : 1) * settings.displacement * strength * random(0.30, 0.63),
+        distort(slice, (index % 2 ? -1 : 1) * settings.displacementMax * random(0.30, 0.63),
           duration * random(0.75, 0.9), delay + duration * random(0, 0.08), 0.78);
       });
+    }
+
+    function corruptSlice(context, settings, direction) {
+      const { width, height } = context.canvas;
+      const colors = [settings.cyan, settings.magenta, settings.red];
+      for (let index = 0; index < settings.noise * 16; index++) {
+        context.globalAlpha = random(0.18, 0.52) * settings.noise;
+        context.fillStyle = colors[index % colors.length];
+        const x = random(0, width);
+        const length = random(2, index % 4 === 0 ? 68 : 22);
+        context.fillRect(x - (direction < 0 ? length : 0), random(0, height), length, random(1, 3));
+      }
+      context.globalAlpha = settings.noise * 0.24;
+      context.fillStyle = "#080812";
+      for (let y = 2; y < height; y += 4) context.fillRect(random(0, width * 0.3), y, width, 1);
     }
 
     function sweep(duration, delay) {
@@ -487,11 +553,15 @@
       ], { duration, delay });
     }
 
-    function burst(bounds) {
-      if (!canMove() || screen.hasAttribute(phase)) return false;
-      screen.setAttribute(phase, bounds ? "hover" : "burst");
-      fragment(settings.burstMs, 0, bounds ? 0.6 : 1, bounds);
-      later(() => screen.removeAttribute(phase), settings.burstMs);
+    function burst(heading) {
+      if (!canGlitch() || screen.hasAttribute(phase) || animations.size) return false;
+      screen.setAttribute(phase, heading ? "hover" : "burst");
+      const duration = heading ? settings.burstMs * 0.78 : settings.burstMs;
+      fragment(duration, 0, heading);
+      later(() => {
+        clearSlices();
+        screen.removeAttribute(phase);
+      }, duration);
       return true;
     }
 
@@ -515,21 +585,32 @@
 
     function handleHeadingHover(event) {
       if (!canMove() || event.pointerType !== "mouse" || performance.now() - lastHover < settings.hoverCooldownMs) return;
-      const link = event.target.closest?.("a[href]");
-      const heading = link?.closest("[data-cp-fx-heading]");
-      if (!heading || (event.relatedTarget instanceof Node && link.contains(event.relatedTarget))) return;
-      const bounds = link.getBoundingClientRect();
-      if (bounds.height > 0 && bounds.height <= 110 && bounds.width > 30 && burst(bounds)) {
-        lastHover = performance.now();
-      }
+      const heading = event.target.closest?.("[data-cp-fx-heading]");
+      if (!heading || (event.relatedTarget instanceof Node && heading.contains(event.relatedTarget))) return;
+      if (burst(heading)) lastHover = performance.now();
+    }
+
+    function interrupt(event) {
+      if (event.type === "selectionchange" && document.getSelection()?.isCollapsed !== false) return;
+      if (event.type === "focusin" && !event.target.closest?.(sensitive)) return;
+      lastInput = performance.now();
+      if (!animations.size && !screen.hasAttribute(phase)) return;
+      clearMotion();
+      reveal();
+      scheduleAmbient();
     }
 
     return {
       start() {
+        root.setAttribute(preset, "Overdrive");
         const css = getComputedStyle(root);
         const read = (name) => parseFloat(css.getPropertyValue("--cp-fx-" + name));
         settings = {
-          displacement: read("displacement"),
+          displacementMin: read("displacement-min"),
+          displacementMax: read("displacement-max"),
+          aberration: read("burst-aberration"),
+          sliceCount: read("slice-count"),
+          noise: read("noise"),
           bootMs: read("boot-ms"),
           revealPoint: read("reveal-point"),
           burstMs: read("burst-ms"),
@@ -537,36 +618,164 @@
           ambientMinMs: read("ambient-min-ms"),
           ambientMaxMs: read("ambient-max-ms"),
           hoverCooldownMs: read("hover-cooldown-ms"),
+          inputQuietMs: read("input-quiet-ms"),
+          cyan: css.getPropertyValue("--cp-cyan").trim(),
+          magenta: css.getPropertyValue("--cp-magenta").trim(),
+          red: css.getPropertyValue("--cp-error").trim(),
         };
         for (const element of [screen, hud]) element.setAttribute("data-cp-effect-visible", "");
-        document.addEventListener("visibilitychange", handleAvailability);
-        document.addEventListener("pointerover", handleHeadingHover, { passive: true });
-        reducedMotion.addEventListener("change", handleAvailability);
-        forcedColors.addEventListener("change", handleAvailability);
-        if (!canMove()) {
+        const options = { passive: true, signal: listeners.signal };
+        document.addEventListener("visibilitychange", handleAvailability, options);
+        document.addEventListener("pointerover", handleHeadingHover, options);
+        for (const event of ["pointerdown", "keydown", "focusin", "selectionchange", "scroll"]) {
+          document.addEventListener(event, interrupt, { ...options, capture: true });
+        }
+        window.addEventListener("resize", interrupt, options);
+        reducedMotion.addEventListener("change", handleAvailability, options);
+        forcedColors.addEventListener("change", handleAvailability, options);
+        if (!canGlitch()) {
           reveal();
+          scheduleAmbient();
           return;
         }
 
         setStatus("SYNC..");
         screen.setAttribute(phase, "boot");
-        fragment(settings.burstMs, settings.bootMs * 0.16, 1.35);
-        sweep(settings.bootMs * 0.75, settings.bootMs * 0.22);
+        fragment(settings.bootMs * 0.52, settings.bootMs * 0.13);
+        sweep(settings.bootMs * 0.71, settings.bootMs * 0.25);
         later(reveal, settings.bootMs * settings.revealPoint);
         later(() => {
+          clearSlices();
           screen.removeAttribute(phase);
           scheduleAmbient();
         }, settings.bootMs);
       },
       disable() {
         clearMotion();
-        document.removeEventListener("visibilitychange", handleAvailability);
-        document.removeEventListener("pointerover", handleHeadingHover);
-        reducedMotion.removeEventListener("change", handleAvailability);
-        forcedColors.removeEventListener("change", handleAvailability);
+        listeners.abort();
+        restoreAttribute(root, preset, originalPreset);
         screen.remove();
         hud.remove();
       },
     };
+  }
+
+  function readContentRegions(heading, excluded) {
+    const viewport = { width: root.clientWidth, height: root.clientHeight };
+    const range = document.createRange();
+    const defaultBackground = getComputedStyle(root).colorScheme.startsWith("dark")
+      ? [18, 18, 18, 1] : [255, 255, 255, 1];
+
+    function backdrop(element) {
+      const layers = [];
+      for (let node = element; node; node = node.parentElement) {
+        const background = color(getComputedStyle(node).backgroundColor);
+        if (background[3]) layers.push(background);
+        if (background[3] === 1) break;
+      }
+      return cssRgb(layers.reduceRight((behind, layer) => composite(layer, behind), defaultBackground));
+    }
+
+    function readRegion(element, kind) {
+      if (element.closest(excluded)) return null;
+      const bounds = element.getBoundingClientRect();
+      const x = Math.max(0, Math.floor(bounds.left) - 14);
+      const y = Math.max(0, Math.floor(bounds.top) - 3);
+      const right = Math.min(viewport.width, Math.ceil(bounds.right) + 14, x + 620);
+      const bottom = Math.min(viewport.height, Math.ceil(bounds.bottom) + 3, y + 126);
+      if (right - x < 55 || bottom - y < 16 || kind === "panel" && bounds.top < -24) return null;
+
+      const runs = [];
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      for (let visited = 0, node; visited < 64 && runs.length < 12 && (node = walker.nextNode()); visited++) {
+        const text = node.data.trim();
+        const parent = node.parentElement;
+        if (!text || text.length > 100 || !parent || parent.closest(excluded)) continue;
+        range.setStart(node, node.data.search(/\S/));
+        range.setEnd(node, node.data.trimEnd().length);
+        const rects = range.getClientRects();
+        if (rects.length !== 1) continue;
+        const rect = rects[0];
+        if (rect.width < 4 || rect.height < 10 || rect.left < x || rect.right > right
+          || rect.top < y || rect.bottom > bottom) continue;
+        const css = getComputedStyle(parent);
+        if (css.visibility !== "visible" || css.direction !== "ltr" || css.writingMode !== "horizontal-tb"
+          || css.transform !== "none" || Number(css.opacity) !== 1 || css.backgroundImage !== "none"
+          || color(css.color)[3] === 0) continue;
+        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        if (!hit || !parent.contains(hit) || hit.closest(excluded)) continue;
+        runs.push({
+          text: text.replace(/\s+/g, " "),
+          x: rect.left, y: rect.top, width: rect.width, height: rect.height,
+          font: [css.fontStyle, css.fontWeight, css.fontSize, css.fontFamily].join(" "),
+          color: css.color, background: backdrop(parent),
+          spacing: css.letterSpacing === "normal" ? "0px" : css.letterSpacing,
+        });
+      }
+      if (!runs.length) return null;
+      const left = Math.max(x, Math.floor(Math.min(...runs.map((run) => run.x))) - 14);
+      const top = Math.max(y, Math.floor(Math.min(...runs.map((run) => run.y))) - 2);
+      return {
+        element, kind, runs, x: left, y: top,
+        width: Math.min(right, Math.ceil(Math.max(...runs.map((run) => run.x + run.width))) + 16) - left,
+        height: Math.min(bottom, Math.ceil(Math.max(...runs.map((run) => run.y + run.height))) + 3) - top,
+      };
+    }
+
+    if (heading) return [readRegion(heading, "heading")].filter(Boolean);
+
+    function findRegion(selector, kind, other) {
+      let attempts = 0;
+      for (const element of document.querySelectorAll(selector)) {
+        if (attempts++ === 60) break;
+        if (other && (element.contains(other.element) || other.element.contains(element))) continue;
+        const region = readRegion(element, kind);
+        if (region) return region;
+      }
+      return null;
+    }
+
+    const title = findRegion("[data-cp-fx-heading][data-cp-ink='title']", "heading")
+      ?? findRegion("[data-cp-fx-heading]", "heading")
+      ?? findRegion("h1, h2, [role='heading']", "heading");
+    const panel = findRegion("aside, table, [role='region'], :is([data-cp-surface='raised'], [data-cp-surface='panel']):not(header, nav, footer)", "panel", title)
+      ?? findRegion("nav, [role='navigation']", "panel", title);
+    return [title, panel].filter(Boolean);
+  }
+
+  function renderContentRegion(region, settings) {
+    // Draw only the selected, already visible text. No page screenshots or cloned controls.
+    const surface = document.createElement("canvas");
+    const scale = Math.min(2, Math.max(1, Math.ceil(devicePixelRatio)));
+    surface.width = region.width * scale;
+    surface.height = region.height * scale;
+    const context = surface.getContext("2d");
+    if (!context) return null;
+    context.scale(scale, scale);
+    for (const run of region.runs) {
+      const x = run.x - region.x;
+      const y = run.y - region.y;
+      context.fillStyle = run.background;
+      context.fillRect(x - 10, y, run.width + 20, run.height);
+    }
+    for (const run of region.runs) {
+      const x = run.x - region.x;
+      const y = run.y - region.y;
+      context.font = run.font;
+      context.letterSpacing = run.spacing;
+      const metrics = context.measureText(run.text);
+      const baseline = y + (run.height + metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2;
+      context.globalAlpha = 0.8;
+      context.fillStyle = settings.cyan;
+      context.fillText(run.text, x - settings.aberration, baseline, run.width);
+      context.fillStyle = settings.red;
+      context.fillText(run.text, x + settings.aberration * 0.55, baseline + 1, run.width);
+      context.fillStyle = settings.magenta;
+      context.fillText(run.text, x + settings.aberration, baseline, run.width);
+      context.globalAlpha = 1;
+      context.fillStyle = run.color;
+      context.fillText(run.text, x, baseline, run.width);
+    }
+    return surface;
   }
 })();
