@@ -156,7 +156,7 @@
       && element.querySelector(":scope > img, :scope > picture");
     const isolated = keepBackdrop || wordmark || element.matches(media)
       || (element.localName === "pre" && element.querySelector("span"))
-      || css.mixBlendMode !== "normal" || css.filter !== "none" || css.backdropFilter !== "none"
+      || css.mixBlendMode !== "normal" || (css.filter !== "none" && !css.filter.includes("#cp-display-")) || css.backdropFilter !== "none"
       || Number(css.opacity) < 1 || (translucent && overlayLayer && !floatingLayer && !control);
 
     if (isolated) {
@@ -333,6 +333,7 @@
   }
 
   globalThis.cyberpunkOverlay = {
+    preview: effects.preview,
     disable() {
       observer.disconnect();
       cancelAnimationFrame(frame);
@@ -370,6 +371,16 @@
   }
 
   function createEffects(root, revealTheme) {
+    const config = globalThis.cyberpunkSettings;
+    let preferences = config.normalize(globalThis.cyberpunkInitialPreferences);
+    delete globalThis.cyberpunkInitialPreferences;
+    const originalProperties = new Map();
+    let originalRootStyle;
+    let appliedRootStyle;
+    let pageEditedRootStyle = false;
+    const spatial = globalThis.createCyberpunkDisplay();
+    delete globalThis.createCyberpunkDisplay;
+    let nextType = Math.floor(Math.random() * spatial.types.length);
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const forcedColors = matchMedia("(forced-colors: active)");
     const listeners = new AbortController();
@@ -379,7 +390,7 @@
     const phase = "data-cp-effect-phase";
     const preset = "data-cp-fx-preset";
     const originalPreset = root.getAttribute(preset);
-    const sensitive = "input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='textbox'], [role='combobox'], [role='spinbutton']";
+    const sensitive = "iframe, input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='textbox'], [role='combobox'], [role='spinbutton']";
     const excluded = sensitive + ", form, pre, code, script, style, [aria-hidden='true'], [data-cp-overlay]";
     const screen = layer("screen");
     const hud = layer("hud");
@@ -442,9 +453,9 @@
     }
 
     function reveal() {
+      setStatus("ONLINE");
       if (online) return;
       online = true;
-      setStatus("ONLINE");
       revealTheme();
     }
 
@@ -458,6 +469,7 @@
     }
 
     function clearSlices() {
+      spatial.stop();
       for (const slice of contentSlices) slice.remove();
       contentSlices.length = 0;
     }
@@ -472,7 +484,11 @@
       ], { duration, delay });
     }
 
-    function fragment(duration, delay, localHeading) {
+    function fragment(duration, delay, localHeading, type) {
+      const distanceMax = Math.max(["tear", "combined", "canvas"].includes(type) ? settings.displacementMax : 0,
+        type === "wave" || type === "combined" ? settings.signal * 24 : 0,
+        type === "corruption" || type === "combined" ? settings.noise * 19 : 0);
+      const distanceMin = Math.min(settings.displacementMin, distanceMax * .5);
       const regions = readContentRegions(localHeading, excluded);
       const sliceRows = [];
       regions.forEach((region, index) => {
@@ -485,7 +501,7 @@
           const y = Math.floor(interval * (part + random(0, 0.23)));
           const height = Math.min(region.height - y, Math.max(1, Math.floor(interval * random(0.62, 0.94))));
           const direction = (part + index) % 2 === 0 ? 1 : -1;
-          const distance = direction * random(settings.displacementMin, settings.displacementMax * (localHeading ? 0.66 : 1));
+          const distance = direction * random(distanceMin, distanceMax * (localHeading ? 0.66 : 1));
           const clip = document.createElement("canvas");
           const scale = source.width / region.width;
           clip.width = source.width;
@@ -493,7 +509,7 @@
           const context = clip.getContext("2d");
           if (!context) continue;
           context.drawImage(source, 0, Math.round(y * scale), source.width, clip.height, 0, 0, clip.width, clip.height);
-          corruptSlice(context, settings, direction);
+          if (settings.noise > 0 && ["combined", "canvas", "corruption"].includes(type)) corruptSlice(context, settings, direction);
           clip.setAttribute("data-cp-effect-part", "content-slice");
           clip.setAttribute("data-cp-effect-source", region.kind);
           Object.assign(clip.style, {
@@ -508,7 +524,7 @@
       });
       if (localHeading) return;
 
-      bands.forEach((band, index) => {
+      if (settings.noise && ["combined", "canvas", "corruption"].includes(type)) bands.forEach((band, index) => {
         band.style.top = index % 2 === 0 && sliceRows[index] !== undefined
           ? `${sliceRows[index] + random(-2, 4)}px`
           : `${(index + random(0.12, 0.84)) * 100 / bands.length}%`;
@@ -517,14 +533,15 @@
         band.style.width = `${random(48, 102)}%`;
         band.style.setProperty("--cp-fx-break", `${random(12, 38)}%`);
         const direction = index % 2 ? -1 : 1;
-        distort(band, direction * random(settings.displacementMin, settings.displacementMax),
+        distort(band, direction * random(distanceMin, distanceMax),
           duration * random(0.68, 0.87), delay + duration * random(0, 0.12), settings.noise);
       });
 
+      if (!preferences.hud || !distanceMax) return;
       slices.forEach((slice, index) => {
         const top = index * 33 + random(0, 11);
         slice.style.clipPath = `inset(${top}% -32px ${100 - top - random(10, 20)}% -32px)`;
-        distort(slice, (index % 2 ? -1 : 1) * settings.displacementMax * random(0.30, 0.63),
+        distort(slice, (index % 2 ? -1 : 1) * distanceMax * random(0.30, 0.63),
           duration * random(0.75, 0.9), delay + duration * random(0, 0.08), 0.78);
       });
     }
@@ -553,11 +570,24 @@
       ], { duration, delay });
     }
 
-    function burst(heading) {
+    function render(type, duration, heading, seed, boot = false) {
+      if (!spatial.start(type, settings, heading, seed)) {
+        fragment(duration, 0, heading, type);
+        return;
+      }
+      spatial.level(boot ? .18 : .85);
+      later(() => spatial.level(1), duration * (boot ? .20 : .12));
+      later(() => spatial.level(type === "wave" ? -.7 : -.42), duration * .55);
+      later(() => spatial.level(.16), duration * .79);
+      later(spatial.stop, duration);
+    }
+
+    function burst(heading, type = spatial.types[nextType], seed = Math.random()*0xffffffff) {
       if (!canGlitch() || screen.hasAttribute(phase) || animations.size) return false;
+      if (!hasSignal(type)) return false;
       screen.setAttribute(phase, heading ? "hover" : "burst");
       const duration = heading ? settings.burstMs * 0.78 : settings.burstMs;
-      fragment(duration, 0, heading);
+      render(type, duration, heading, seed);
       later(() => {
         clearSlices();
         screen.removeAttribute(phase);
@@ -566,12 +596,16 @@
     }
 
     function scheduleAmbient() {
-      if (!canMove()) return;
+      if (!canMove() || !preferences.ambient) return;
       later(() => {
         if (!canMove()) return;
-        if (burst()) {
-          if (sweepNext) sweep(settings.sweepMs, 0);
+        const available = spatial.types.filter(hasSignal);
+        if (available.length && burst(null, available[nextType % available.length])) {
+          nextType += available.length > 1 ? 1 + Math.floor(Math.random() * (available.length - 1)) : 1;
+          if (sweepNext && settings.scanner) sweep(settings.sweepMs, 0);
           sweepNext = !sweepNext;
+        } else if (!available.length && settings.scanner && canGlitch() && !animations.size) {
+          sweep(settings.sweepMs, 0);
         }
         scheduleAmbient();
       }, random(settings.ambientMinMs, settings.ambientMaxMs));
@@ -584,10 +618,10 @@
     }
 
     function handleHeadingHover(event) {
-      if (!canMove() || event.pointerType !== "mouse" || performance.now() - lastHover < settings.hoverCooldownMs) return;
+      if (!preferences.ambient || !canMove() || event.pointerType !== "mouse" || performance.now() - lastHover < settings.hoverCooldownMs) return;
       const heading = event.target.closest?.("[data-cp-fx-heading]");
       if (!heading || (event.relatedTarget instanceof Node && heading.contains(event.relatedTarget))) return;
-      if (burst(heading)) lastHover = performance.now();
+      if (burst(heading, "combined")) lastHover = performance.now();
     }
 
     function interrupt(event) {
@@ -600,30 +634,110 @@
       scheduleAmbient();
     }
 
-    return {
-      start() {
-        root.setAttribute(preset, "Overdrive");
+    function hasSignal(type) {
+      if (type === "drift") return settings.aberration > 0;
+      if (type === "tear") return settings.displacementMax > 0;
+      if (type === "wave") return settings.signal > 0;
+      if (type === "corruption") return settings.noise > 0;
+      return Boolean(settings.aberration || settings.displacementMax || settings.signal || settings.noise);
+    }
+
+    function applyPreferences() {
+        const strength = name => preferences.effects[name].enabled ? preferences.effects[name].intensity / 100 : 0;
+        const chromatic = strength("chromatic");
+        const fracture = strength("fracture");
+        const scannerStrength = strength("scanner");
         const css = getComputedStyle(root);
-        const read = (name) => parseFloat(css.getPropertyValue("--cp-fx-" + name));
+        const [ambientMinMs, ambientMaxMs] = config.interval(preferences.frequency);
         settings = {
-          displacementMin: read("displacement-min"),
-          displacementMax: read("displacement-max"),
-          aberration: read("burst-aberration"),
-          sliceCount: read("slice-count"),
-          noise: read("noise"),
-          bootMs: read("boot-ms"),
-          revealPoint: read("reveal-point"),
-          burstMs: read("burst-ms"),
-          sweepMs: read("sweep-ms"),
-          ambientMinMs: read("ambient-min-ms"),
-          ambientMaxMs: read("ambient-max-ms"),
-          hoverCooldownMs: read("hover-cooldown-ms"),
-          inputQuietMs: read("input-quiet-ms"),
+          displacementMin: Math.min(5, 35 * fracture),
+          displacementMax: 35 * fracture,
+          aberration: 7.5 * chromatic,
+          sliceCount: 10,
+          signal: strength("signal"),
+          noise: .82 * strength("pixels"),
+          scanner: scannerStrength,
+          bootMs: 1100,
+          revealPoint: .59,
+          burstMs: preferences.duration,
+          sweepMs: 850,
+          ambientMinMs,
+          ambientMaxMs,
+          hoverCooldownMs: 3200,
+          inputQuietMs: 1000,
           cyan: css.getPropertyValue("--cp-cyan").trim(),
           magenta: css.getPropertyValue("--cp-magenta").trim(),
           red: css.getPropertyValue("--cp-error").trim(),
         };
-        for (const element of [screen, hud]) element.setAttribute("data-cp-effect-visible", "");
+        const properties = {
+          aberration: 1.15 * chromatic, "burst-aberration": settings.aberration,
+          "channel-opacity": (72 * chromatic) + "%", "scanline-opacity": .072 * strength("scanlines"),
+          "beam-opacity": .31 * scannerStrength, glow: (20 * strength("glow")) + "%",
+        };
+        collect(observer.takeRecords());
+        if (!originalProperties.size) originalRootStyle = root.getAttribute("style");
+        else if (root.getAttribute("style") !== appliedRootStyle) pageEditedRootStyle = true;
+        root.setAttribute(preset, preferences.profile);
+        for (const [name, value] of Object.entries(properties)) {
+          const property = "--cp-fx-" + name;
+          if (!originalProperties.has(property)) originalProperties.set(property,
+            [root.style.getPropertyValue(property), root.style.getPropertyPriority(property)]);
+          root.style.setProperty(property, value);
+        }
+        appliedRootStyle = root.getAttribute("style");
+        observer.takeRecords();
+        schedule();
+        screen.setAttribute("data-cp-effect-visible", "");
+        hud.toggleAttribute("data-cp-effect-visible", preferences.hud);
+    }
+
+    function boot(seed) {
+      setStatus("SYNC..");
+      screen.setAttribute(phase, "boot");
+      if (hasSignal("combined")) render("combined", settings.bootMs * .84, null, seed, true);
+      if (settings.scanner) sweep(settings.bootMs * .71, settings.bootMs * .25);
+      later(reveal, settings.bootMs * settings.revealPoint);
+      later(() => {
+        clearSlices();
+        screen.removeAttribute(phase);
+        scheduleAmbient();
+      }, settings.bootMs);
+    }
+
+    function storageChanged(changes, area) {
+      if (area !== "local" || !Object.hasOwn(changes, config.key)) return;
+      const next = config.normalize(changes[config.key].newValue);
+      if (JSON.stringify(next) === JSON.stringify(preferences)) return;
+      preferences = next;
+      if (!settings) return;
+      clearMotion();
+      applyPreferences();
+      reveal();
+      scheduleAmbient();
+    }
+
+    chrome.storage.onChanged.addListener(storageChanged);
+    return {
+      preview(type = "combined", seed = 103) {
+        if (!online || !canGlitch()) return false;
+        if (type === "activation") {
+          if (screen.hasAttribute(phase) || animations.size) return false;
+          if (!hasSignal("combined") && !settings.scanner) return false;
+          clearMotion();
+          boot(seed);
+          return true;
+        }
+        return [...spatial.types, "canvas"].includes(type) && burst(null, type, seed);
+      },
+      start() {
+        applyPreferences();
+        // A popup edit can land between the worker's initial read and script injection.
+        const initial = preferences;
+        chrome.storage.local.get(config.key).then(values => {
+          if (!listeners.signal.aborted && initial === preferences) {
+            storageChanged({ [config.key]: { newValue: values[config.key] } }, "local");
+          }
+        }).catch(() => {});
         const options = { passive: true, signal: listeners.signal };
         document.addEventListener("visibilitychange", handleAvailability, options);
         document.addEventListener("pointerover", handleHeadingHover, options);
@@ -633,26 +747,26 @@
         window.addEventListener("resize", interrupt, options);
         reducedMotion.addEventListener("change", handleAvailability, options);
         forcedColors.addEventListener("change", handleAvailability, options);
-        if (!canGlitch()) {
+        if (!preferences.activation || !canGlitch() || (!hasSignal("combined") && !settings.scanner)) {
           reveal();
           scheduleAmbient();
           return;
         }
 
-        setStatus("SYNC..");
-        screen.setAttribute(phase, "boot");
-        fragment(settings.bootMs * 0.52, settings.bootMs * 0.13);
-        sweep(settings.bootMs * 0.71, settings.bootMs * 0.25);
-        later(reveal, settings.bootMs * settings.revealPoint);
-        later(() => {
-          clearSlices();
-          screen.removeAttribute(phase);
-          scheduleAmbient();
-        }, settings.bootMs);
+        boot(Math.random()*0xffffffff);
       },
       disable() {
         clearMotion();
         listeners.abort();
+        chrome.storage.onChanged.removeListener(storageChanged);
+        if (originalProperties.size && !pageEditedRootStyle && root.getAttribute("style") === appliedRootStyle) {
+          restoreAttribute(root, "style", originalRootStyle);
+        } else {
+          for (const [property, [value, priority]] of originalProperties) {
+            if (value) root.style.setProperty(property, value, priority);
+            else root.style.removeProperty(property);
+          }
+        }
         restoreAttribute(root, preset, originalPreset);
         screen.remove();
         hud.remove();
@@ -765,14 +879,16 @@
       context.letterSpacing = run.spacing;
       const metrics = context.measureText(run.text);
       const baseline = y + (run.height + metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2;
-      context.globalAlpha = 0.8;
-      context.fillStyle = settings.cyan;
-      context.fillText(run.text, x - settings.aberration, baseline, run.width);
-      context.fillStyle = settings.red;
-      context.fillText(run.text, x + settings.aberration * 0.55, baseline + 1, run.width);
-      context.fillStyle = settings.magenta;
-      context.fillText(run.text, x + settings.aberration, baseline, run.width);
-      context.globalAlpha = 1;
+      if (settings.aberration) {
+        context.globalAlpha = 0.8;
+        context.fillStyle = settings.cyan;
+        context.fillText(run.text, x - settings.aberration, baseline, run.width);
+        context.fillStyle = settings.red;
+        context.fillText(run.text, x + settings.aberration * 0.55, baseline + 1, run.width);
+        context.fillStyle = settings.magenta;
+        context.fillText(run.text, x + settings.aberration, baseline, run.width);
+        context.globalAlpha = 1;
+      }
       context.fillStyle = run.color;
       context.fillText(run.text, x, baseline, run.width);
     }

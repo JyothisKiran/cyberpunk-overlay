@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cyberpunk Overlay</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="settings.js" defer></script>
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <header class="mast">
+    <img src="icons/icon48.png" width="34" height="34" alt="">
+    <div><h1>Cyberpunk Overlay</h1><p>Display control</p></div>
+    <span class="version">V1.1.0</span>
+  </header>
+  <main>
+    <section class="master" aria-label="Current tab overlay">
+      <div><span id="status" role="status">Checking tab</span><p>Current tab</p></div>
+      <button id="toggle" type="button" role="switch" aria-checked="false" aria-label="Overlay on current tab" disabled><span></span></button>
+    </section>
+    <section class="profiles" aria-labelledby="profiles-label">
+      <h2 id="profiles-label">Profile</h2>
+      <div id="profiles" class="choices" role="group" aria-label="Profile"></div>
+    </section>
+    <div class="view" aria-label="Control panel view">
+      <button type="button" data-view="tune" aria-pressed="true" aria-controls="tune">Effects</button>
+      <button type="button" data-view="preview" aria-pressed="false" aria-controls="preview">Preview</button>
+    </div>
+    <section id="tune" aria-label="Effects">
+      <div id="effects"></div>
+      <details>
+        <summary>Timing &amp; display</summary>
+        <div id="timing"></div>
+      </details>
+    </section>
+    <section id="preview" aria-label="Preview" hidden>
+      <p>Play an effect on this tab using your current settings.</p>
+      <div id="previews" class="preview-grid"></div>
+    </section>
+    <p id="notice" role="status"></p>
+  </main>
+  <footer>
+    <button type="button" id="restore">Restore defaults</button>
+    <button type="button" id="shortcut">Edit shortcut <kbd id="binding"></kbd></button>
+  </footer>
+</body>
+</html>

@@ -1,21 +1,23 @@
 {
   "manifest_version": 3,
   "name": "Cyberpunk DOM Overlay",
-  "version": "1.0.2",
-  "description": "Toggle a readable, neon cyberpunk overlay on the current webpage.",
-  "permissions": [
-    "activeTab",
-    "scripting"
-  ],
-  "background": {
-    "service_worker": "service-worker.js"
-  },
+  "version": "1.1.0",
+  "description": "Customize a readable neon cyberpunk overlay on the current webpage.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "background": { "service_worker": "service-worker.js" },
   "action": {
-    "default_title": "Toggle Cyberpunk Mode",
+    "default_title": "Cyberpunk Overlay",
+    "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
+    }
+  },
+  "commands": {
+    "toggle-overlay": {
+      "suggested_key": { "default": "Alt+Shift+Y" },
+      "description": "Toggle Cyberpunk Overlay on the current tab"
     }
   },
   "icons": {

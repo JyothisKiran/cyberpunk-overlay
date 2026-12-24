@@ -15,10 +15,6 @@ html[data-cyberpunk-dom-overlay] {
   --cp-text: #E8EDF5;
   --cp-muted: #A6B0C3;
   --cp-scroll-thumb: #65547F;
-  --cp-fx-reveal-point: .59;
-  --cp-fx-sweep-ms: 850;
-  --cp-fx-hover-cooldown-ms: 3200;
-  --cp-fx-input-quiet-ms: 1000;
   --cp-fx-channel-offset: calc(var(--cp-fx-aberration) * 1px);
   --cp-fx-rgb:
     calc(-1 * var(--cp-fx-channel-offset)) 0 0 color-mix(in srgb, var(--cp-cyan) var(--cp-fx-channel-opacity), transparent),
@@ -26,60 +22,11 @@ html[data-cyberpunk-dom-overlay] {
     calc(.66 * var(--cp-fx-channel-offset)) 1px 0 color-mix(in srgb, var(--cp-error) var(--cp-fx-channel-opacity), transparent);
 }
 
-html[data-cp-fx-preset="Minimal"] {
-  --cp-fx-aberration: 1;
-  --cp-fx-burst-aberration: 3;
-  --cp-fx-channel-opacity: 40%;
-  --cp-fx-slice-count: 6;
-  --cp-fx-displacement-min: 5;
-  --cp-fx-displacement-max: 14;
-  --cp-fx-boot-ms: 1000;
-  --cp-fx-burst-ms: 220;
-  --cp-fx-ambient-min-ms: 28000;
-  --cp-fx-ambient-max-ms: 55000;
-  --cp-fx-scanline-opacity: .038;
-  --cp-fx-noise: .3;
-  --cp-fx-beam-opacity: .15;
-  --cp-fx-glow: 12%;
-}
-
-html[data-cp-fx-preset="Balanced"] {
-  --cp-fx-aberration: 1.7;
-  --cp-fx-burst-aberration: 5;
-  --cp-fx-channel-opacity: 55%;
-  --cp-fx-slice-count: 8;
-  --cp-fx-displacement-min: 5;
-  --cp-fx-displacement-max: 25;
-  --cp-fx-boot-ms: 1050;
-  --cp-fx-burst-ms: 280;
-  --cp-fx-ambient-min-ms: 15000;
-  --cp-fx-ambient-max-ms: 30000;
-  --cp-fx-scanline-opacity: .055;
-  --cp-fx-noise: .54;
-  --cp-fx-beam-opacity: .22;
-  --cp-fx-glow: 16%;
-}
-
-html[data-cp-fx-preset="Overdrive"] {
-  --cp-fx-aberration: 2.6;
-  --cp-fx-burst-aberration: 7.5;
-  --cp-fx-channel-opacity: 72%;
-  --cp-fx-slice-count: 10;
-  --cp-fx-displacement-min: 5;
-  --cp-fx-displacement-max: 35;
-  --cp-fx-boot-ms: 1100;
-  --cp-fx-burst-ms: 320;
-  --cp-fx-ambient-min-ms: 8000;
-  --cp-fx-ambient-max-ms: 15000;
-  --cp-fx-scanline-opacity: .072;
-  --cp-fx-noise: .82;
-  --cp-fx-beam-opacity: .31;
-  --cp-fx-glow: 20%;
-}
+html[data-cyberpunk-dom-overlay] > svg[data-cp-overlay="filters"] { display: block !important; }
 
 @media (prefers-reduced-motion: no-preference) {
   html[data-cyberpunk-dom-overlay]:has(> [data-cp-overlay="screen"]:is([data-cp-effect-phase="boot"], [data-cp-effect-phase="burst"])) {
-    --cp-fx-channel-offset: calc(var(--cp-fx-burst-aberration) * 1px);
+    --cp-fx-channel-offset: min(2px, calc(var(--cp-fx-burst-aberration) * 1px));
   }
 }
 
@@ -126,9 +73,9 @@ html[data-cp-fx-preset="Overdrive"] {
     }
     & :is(a, button, [role="tab"], [role="button"])[data-cp-ink="active"] {
       box-shadow:
-        inset var(--cp-fx-channel-offset) 0 color-mix(in srgb, var(--cp-cyan) 43%, transparent),
-        inset calc(-1 * var(--cp-fx-channel-offset)) 0 color-mix(in srgb, var(--cp-magenta) 52%, transparent),
-        inset 0 -1px color-mix(in srgb, var(--cp-error) 32%, transparent) !important;
+        inset var(--cp-fx-channel-offset) 0 color-mix(in srgb, var(--cp-cyan) var(--cp-fx-channel-opacity), transparent),
+        inset calc(-1 * var(--cp-fx-channel-offset)) 0 color-mix(in srgb, var(--cp-magenta) var(--cp-fx-channel-opacity), transparent),
+        inset 0 -1px color-mix(in srgb, var(--cp-error) var(--cp-fx-channel-opacity), transparent) !important;
     }
 
     & [data-cp-edge="surface"] {
@@ -146,9 +93,9 @@ html[data-cp-fx-preset="Overdrive"] {
     & :is(button, [role="button"], [data-cp-ink="active"]):not([data-cp-surface="primary"])[data-cp-icon~="before"]::before,
     & :is(button, [role="button"], [data-cp-ink="active"]):not([data-cp-surface="primary"])[data-cp-icon~="after"]::after {
       filter:
-        drop-shadow(calc(-.75 * var(--cp-fx-channel-offset)) 0 color-mix(in srgb, var(--cp-cyan) 37%, transparent))
-        drop-shadow(calc(.75 * var(--cp-fx-channel-offset)) 0 color-mix(in srgb, var(--cp-magenta) 43%, transparent))
-        drop-shadow(.5px .5px color-mix(in srgb, var(--cp-error) 28%, transparent)) !important;
+        drop-shadow(calc(-.75 * var(--cp-fx-channel-offset)) 0 color-mix(in srgb, var(--cp-cyan) var(--cp-fx-channel-opacity), transparent))
+        drop-shadow(calc(.75 * var(--cp-fx-channel-offset)) 0 color-mix(in srgb, var(--cp-magenta) var(--cp-fx-channel-opacity), transparent))
+        drop-shadow(.5px .5px color-mix(in srgb, var(--cp-error) var(--cp-fx-channel-opacity), transparent)) !important;
     }
     & [data-cp-control="field"] {
       color-scheme: dark !important;
@@ -178,13 +125,13 @@ html[data-cp-fx-preset="Overdrive"] {
     & [data-cp-control="button"][data-cp-surface="primary"]:hover {
       background-color: color-mix(in srgb, var(--cp-yellow) 85%, var(--cp-text)) !important;
       box-shadow:
-        calc(-1 * var(--cp-fx-aberration) * 1px) -1px var(--cp-cyan),
-        calc(var(--cp-fx-aberration) * 1px) 1px var(--cp-magenta),
-        calc(var(--cp-fx-aberration) * 1px + 1px) 2px color-mix(in srgb, var(--cp-error) 70%, transparent) !important;
+        calc(-1 * var(--cp-fx-aberration) * 1px) -1px color-mix(in srgb, var(--cp-cyan) var(--cp-fx-channel-opacity), transparent),
+        calc(var(--cp-fx-aberration) * 1px) 1px color-mix(in srgb, var(--cp-magenta) var(--cp-fx-channel-opacity), transparent),
+        calc(var(--cp-fx-aberration) * 1.5px) 2px color-mix(in srgb, var(--cp-error) var(--cp-fx-channel-opacity), transparent) !important;
     }
     & [data-cp-control="button"][data-cp-ink="cyan"]:hover {
       border-color: var(--cp-cyan) !important;
-      box-shadow: 0 0 .6em color-mix(in srgb, var(--cp-cyan) 22%, transparent) !important;
+      box-shadow: 0 0 .6em color-mix(in srgb, var(--cp-cyan) var(--cp-fx-glow), transparent) !important;
     }
     & :is([data-cp-control], [data-cp-ink]:is(a, [tabindex], [role="tab"], summary)):focus-visible {
       outline: 2px solid var(--cp-cyan) !important;
@@ -251,7 +198,7 @@ html[data-cp-fx-preset="Overdrive"] {
       flex: 0 0 5px !important;
       border-radius: 50% !important;
       background: var(--cp-yellow) !important;
-      box-shadow: 0 0 6px var(--cp-yellow) !important;
+      box-shadow: 0 0 6px color-mix(in srgb, var(--cp-yellow) calc(var(--cp-fx-glow) * 5), transparent) !important;
     }
     & [data-cp-effect-part="label"] {
       position: relative !important;
@@ -297,7 +244,7 @@ html[data-cp-fx-preset="Overdrive"] {
     & [data-cp-effect-part="slice"] {
       inset: 0 !important;
       color: var(--cp-magenta) !important;
-      text-shadow: calc(-1 * var(--cp-fx-channel-offset)) 0 var(--cp-cyan), var(--cp-fx-channel-offset) 0 var(--cp-error) !important;
+      text-shadow: calc(-1 * var(--cp-fx-channel-offset)) 0 color-mix(in srgb, var(--cp-cyan) var(--cp-fx-channel-opacity), transparent), var(--cp-fx-channel-offset) 0 color-mix(in srgb, var(--cp-error) var(--cp-fx-channel-opacity), transparent) !important;
     }
     & [data-cp-effect-part="slice"]:nth-child(even) { color: var(--cp-cyan) !important; }
   }
