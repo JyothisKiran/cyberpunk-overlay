@@ -380,6 +380,9 @@
     let pageEditedRootStyle = false;
     const spatial = globalThis.createCyberpunkDisplay();
     delete globalThis.createCyberpunkDisplay;
+    const interactions = globalThis.createCyberpunkInteraction(spatial, canMove,
+      () => online && !screen.hasAttribute(phase) && !animations.size);
+    delete globalThis.createCyberpunkInteraction;
     let nextType = Math.floor(Math.random() * spatial.types.length);
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const forcedColors = matchMedia("(forced-colors: active)");
@@ -429,7 +432,7 @@
     }
 
     function canGlitch() {
-      return canMove() && !document.activeElement?.closest(sensitive)
+      return canMove() && !interactions.active && !document.activeElement?.closest(sensitive)
         && document.getSelection()?.isCollapsed !== false
         && performance.now() - lastInput >= settings.inputQuietMs;
     }
@@ -460,6 +463,7 @@
     }
 
     function clearMotion() {
+      interactions.stop();
       for (const timer of timers) clearTimeout(timer);
       timers.clear();
       for (const animation of animations) animation.cancel();
@@ -628,6 +632,7 @@
       if (event.type === "selectionchange" && document.getSelection()?.isCollapsed !== false) return;
       if (event.type === "focusin" && !event.target.closest?.(sensitive)) return;
       lastInput = performance.now();
+      if (event.type !== "pointerdown") interactions.stop();
       if (!animations.size && !screen.hasAttribute(phase)) return;
       clearMotion();
       reveal();
@@ -643,6 +648,7 @@
     }
 
     function applyPreferences() {
+        interactions.configure(preferences.interactions);
         const strength = name => preferences.effects[name].enabled ? preferences.effects[name].intensity / 100 : 0;
         const chromatic = strength("chromatic");
         const fracture = strength("fracture");
@@ -720,6 +726,7 @@
     return {
       preview(type = "combined", seed = 103) {
         if (!online || !canGlitch()) return false;
+        if (type === "ripple") return interactions.preview();
         if (type === "activation") {
           if (screen.hasAttribute(phase) || animations.size) return false;
           if (!hasSignal("combined") && !settings.scanner) return false;
@@ -757,6 +764,7 @@
       },
       disable() {
         clearMotion();
+        interactions.disable();
         listeners.abort();
         chrome.storage.onChanged.removeListener(storageChanged);
         if (originalProperties.size && !pageEditedRootStyle && root.getAttribute("style") === appliedRootStyle) {

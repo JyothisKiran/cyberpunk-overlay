@@ -145,6 +145,17 @@ html[data-cyberpunk-dom-overlay] > svg[data-cp-overlay="filters"] { display: blo
   }
 
   :where(html[data-cyberpunk-dom-overlay]) {
+    & > canvas[data-cp-overlay="interaction"] {
+      all: initial !important;
+      display: block !important;
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      z-index: 2147483646 !important;
+      pointer-events: none !important;
+      user-select: none !important;
+    }
     & > [data-cp-overlay="screen"][data-cp-effect-visible] {
       all: initial !important;
       display: block !important;

@@ -3,6 +3,7 @@ const el = id => document.getElementById(id);
 const make = (tag, props) => Object.assign(document.createElement(tag), props);
 const effectControls = new Map();
 const optionControls = new Map();
+const interactionControls = new Map();
 const profileButtons = new Map();
 const previewButtons = new Map();
 let preferences;
@@ -63,6 +64,17 @@ function render() {
       }
     }
   }
+  for (const [name, { check, sliders }] of interactionControls) {
+    const values = preferences.interactions[name];
+    check.checked = values.enabled;
+    for (const [field, input, output, unit] of sliders) {
+      input.disabled = !values.enabled;
+      input.value = values[field];
+      output.value = values[field] + unit;
+      const units = { "%": " percent", " ms": " milliseconds", " px": " pixels" };
+      input.setAttribute("aria-valuetext", values[field] + units[unit]);
+    }
+  }
   renderStatus();
 }
 
@@ -74,6 +86,10 @@ function renderStatus() {
   for (const [name, button] of previewButtons) {
     button.disabled = busy || status !== "on" || (name in model.effects &&
       (!preferences.effects[name].enabled || preferences.effects[name].intensity === 0));
+    if (name === "ripple") {
+      const ripple = preferences.interactions.ripple;
+      button.disabled ||= !ripple.enabled || !ripple.intensity;
+    }
   }
 }
 
@@ -150,6 +166,27 @@ async function init() {
     effectControls.set(name, { check, range, output });
   }
 
+  for (const [name, {label, controls}] of Object.entries(model.interactions)) {
+    const group = make("div", { className: "interaction-group" });
+    const header = make("div", { className: "option" });
+    const [check, text] = checkbox(name, label);
+    check.addEventListener("change", () => change(value => { value.interactions[name].enabled = check.checked; }));
+    header.append(check, text);
+    group.append(header);
+    const sliders = [];
+    for (const [field, [caption, min, max, unit]] of Object.entries(controls)) {
+      const id = name + "-" + field;
+      const [input, output] = slider(id, label + " " + caption, min, max,
+        number => change(value => { value.interactions[name][field] = number; }, true));
+      const row = make("div", { className: "option" });
+      row.append(make("label", { htmlFor: id, textContent: caption }), input, output);
+      group.append(row);
+      sliders.push([field, input, output, unit]);
+    }
+    el("interaction-controls").append(group);
+    interactionControls.set(name, { check, sliders });
+  }
+
   for (const [name, label] of Object.entries({
     frequency: "Ambient frequency", duration: "Glitch duration",
     activation: "Activation animation", hud: "Floating HUD", ambient: "Ambient animations",
@@ -173,6 +210,7 @@ async function init() {
     ["chromatic", "drift", "Chromatic aberration"], ["fracture", "tear", "Fractured displacement"],
     ["signal", "wave", "Signal distortion"], ["pixels", "corruption", "Pixel corruption"],
     ["combined", "combined", "Combined glitch"], ["activation", "activation", "Full activation"],
+    ["ripple", "ripple", "DOM ripple"],
   ]) {
     const button = make("button", { type: "button", textContent: label });
     button.addEventListener("click", () => request("preview", kind));

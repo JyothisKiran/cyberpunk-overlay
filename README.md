@@ -1,6 +1,6 @@
 # Cyberpunk DOM Overlay
 
-Cyberpunk DOM Overlay applies a reversible cyberpunk theme to the current webpage. Version 1.1.0 adds a control panel for the Digital Display Engine, which fractures rendered pixels in eligible photos, cards, headings, and navigation surfaces. It runs as a Manifest V3 Chrome extension with vanilla JavaScript and CSS. It needs no build step and requests `activeTab`, `scripting`, and `storage` for local preferences.
+Cyberpunk DOM Overlay applies a reversible cyberpunk theme to the current webpage. Version 1.2.0 adds a chromatic cursor trail and a radial click ripple to the Digital Display Engine. It runs as a Manifest V3 Chrome extension with vanilla JavaScript and CSS. It needs no build step and requests `activeTab`, `scripting`, and `storage` for local preferences.
 
 ## Install or update
 
@@ -16,6 +16,15 @@ Cyberpunk DOM Overlay applies a reversible cyberpunk theme to the current webpag
 3. Open **Preview** with the overlay on to play an effect on the page. Effects use your current settings. Reduced motion, hidden tabs, text selection, and ongoing animations can pause previews.
 4. Use **Restore defaults** to return to Overdrive. Settings persist across restarts and apply to all currently enabled tabs. Tab activation is per document.
 5. Press **Alt+Shift+Y** to toggle without opening the popup. Select **Edit shortcut** to reassign the command in Chrome. Chrome and system shortcuts can take precedence.
+
+## Interaction effects
+
+Expand **Interaction effects** under **Effects**. Minimal disables both interactions, Balanced uses lower intensities, and Overdrive enables both by default. Editing a setting selects Custom. Existing saved profiles keep their original values and receive defaults for any missing interaction settings.
+
+- **Cursor trail** follows mouse and trackpad movement with a short cyan, magenta, yellow, and violet trace. Intensity sets opacity, length controls the 100–500 ms fade, and colour speed adjusts the cycle. The native pointer stays visible. The trail stops drawing once it fades.
+- **DOM ripple** starts from a primary mouse click. Use the displacement slider for up to 18 px, duration for 600–1,000 ms, wavefront width for 36–84 px, and chromatic fringe for up to 3 px of channel separation. **Preview → DOM ripple** starts a wave at the centre of the viewport. The preview respects the ripple switch and reduced motion.
+- The wave shares one origin, radius, and clock across regions. SVG displacement maps sample the leading crest and a weaker reverse trough in strips. The browser blurs the vector field before applying it to the rendered surface. A transparent canvas draws the trail and a faint fringe between regions.
+- Only one ripple runs at a time. Input, scrolling, dragging, text selection, hidden tabs, forced colours, and reduced motion suppress or interrupt effects. Click actions proceed normally.
 
 ## Theme behavior
 
@@ -34,8 +43,10 @@ Cyberpunk DOM Overlay applies a reversible cyberpunk theme to the current webpag
 - Complex image-backed panels, logo wrappers, code samples, and charts can retain lighter original surfaces to keep their content readable. CSS-only state changes, overlapping layers, and custom-drawn widgets can still need site-specific styling.
 - Spatial effects are limited to visible regions. The selector skips large containers, authored filters, video players, and subtrees with positioned descendants that could move under a filter. If no eligible page surface is found or SVG setup fails, the previous canvas renderer supplies text slices. Browser top-layer elements can cover the HUD.
 
+- Ripple coverage depends on visible, eligible elements. The engine skips the document root, large or transformed regions, form controls, video, fixed and sticky targets, and containers with positioned descendants. Blank areas and unselected regions can show the fringe alone. Pages with no eligible regions skip the ripple. The browser can clip displacement at overflow boundaries.
+
 ## Developer preview
 
-Enable the overlay, open DevTools, and choose the Cyberpunk DOM Overlay extension context in the Console. Run `cyberpunkOverlay.preview("combined", 103)` to replay a burst. The seed fixes region and band selection for the same viewport and DOM. Choose `drift`, `tear`, `wave`, `corruption`, or `combined`. Use `canvas` to compare the previous renderer. A false return means the request was suppressed, for example during typing, an existing event, or reduced motion.
+Enable the overlay, open DevTools, and choose the Cyberpunk DOM Overlay extension context in the Console. Run `cyberpunkOverlay.preview("combined", 103)` to replay a burst. The seed fixes region and band selection for the same viewport and DOM. Choose `drift`, `tear`, `wave`, `corruption`, or `combined`. Use `canvas` to compare the previous renderer or `ripple` to trigger a centred wave. A false return means the request was suppressed, for example during typing, an existing event, or reduced motion.
 
-The SVG renderer limits each burst to four non-overlapping targets totaling at most 640,000 CSS pixels. Filters and their animation handles are removed after the event, on interruption, and on disable. The extension renders locally using the browser's existing page paint. It uses no screen capture API.
+The glitch renderer limits each burst to four non-overlapping targets totaling at most 640,000 CSS pixels. The ripple uses up to nine visible regions totaling at most 960,000 CSS pixels. Filters and their animation handles are removed after the event, on interruption, and on disable. The extension renders locally using the browser's existing page paint. It uses no screen capture API.

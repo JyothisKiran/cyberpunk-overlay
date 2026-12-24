@@ -13,26 +13,28 @@ globalThis.createCyberpunkDisplay = function () {
   }
 
   function stop() {
-    for (const { animation } of active) animation.cancel();
+    for (const { animation } of active) animation?.cancel();
     active.length = 0;
     library?.remove();
     library = undefined;
   }
 
-  function candidates(local, random) {
+  function candidates(local, random, ripple = false) {
     const chosen = [];
     let pixels = 0;
     function consider(element, hud = false) {
-      if (!element || chosen.length >= 4 || element.matches("html, body, main, form, input, textarea, select")
+      if (!element || chosen.length >= (ripple ? 9 : 4) || element.matches("html, body, main, form, input, textarea, select")
         || chosen.some(other => other.contains(element) || element.contains(other))) return;
       const r = element.getBoundingClientRect();
       const area = r.width * r.height;
-      if (r.width < 55 || r.height < 12 || area > 470000 || pixels + area > 640000 ||
+      if (r.width < 55 || r.height < 12 || area > 470000 || pixels + area > (ripple ? 960000 : 640000) ||
         r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return;
       if (!hud) {
         const css = getComputedStyle(element);
         if (css.filter !== "none" || css.transform !== "none" || css.visibility !== "visible" ||
+          (ripple && (css.position === "fixed" || css.position === "sticky")) ||
           element.closest("form, [contenteditable=true], [aria-hidden=true], dialog, [popover]")) return;
+        if (ripple && element.closest("[data-cp-overlay]")) return;
         const hit = document.elementFromPoint(Math.min(innerWidth-1, Math.max(0,r.left+r.width/2)),
           Math.min(innerHeight-1, Math.max(0,r.top+r.height/2)));
         if (!hit || !element.contains(hit)) return;
@@ -61,6 +63,17 @@ globalThis.createCyberpunkDisplay = function () {
       for (let i=0; i<visible.length && chosen.length===count; i++) consider(visible[(start+i)%visible.length]);
     }
     if (local) { consider(local); return chosen; }
+    if (ripple) {
+      for (const selector of [
+        "header, nav, [role=navigation]", "figure, .card, table, [role=region]",
+        "img, [role=img]", "h1, h2, [data-cp-fx-heading]",
+        "aside, article, [data-cp-surface=raised], [data-cp-surface=panel]", "p, h3, li, a[href]",
+      ]) {
+        const matches = document.querySelectorAll(selector);
+        for (let i = 0; i < Math.min(60, matches.length) && chosen.length < 9; i++) consider(matches[i]);
+      }
+      return chosen;
+    }
     pick("figure, .card, [role=region], [role=tablist], table, nav", true);
     pick("img, svg[role=img], [role=img]", true);
     const beforeHeading = chosen.length;
@@ -150,6 +163,14 @@ globalThis.createCyberpunkDisplay = function () {
     };
   }
 
+  function createLibrary() {
+    library = svg(null, "svg", { width: 0, height: 0, "aria-hidden": "true", "data-cp-overlay": "filters" });
+    library.style.cssText = "position:fixed!important;width:0!important;height:0!important;pointer-events:none!important;overflow:hidden!important";
+    const defs = svg(library, "defs");
+    document.documentElement.appendChild(library);
+    return defs;
+  }
+
   function start(type, settings, local, seed) {
     stop();
     if (!types.includes(type) || !window.SVGFEDisplacementMapElement || !CSS.supports("filter","url(#cp)")) return false;
@@ -159,10 +180,7 @@ globalThis.createCyberpunkDisplay = function () {
     if (!targets.some(el=>!el.closest("[data-cp-overlay]"))) return false;
     const rectangles = targets.map(el => el.getBoundingClientRect());
     try {
-      library=svg(null,"svg",{width:0,height:0,"aria-hidden":"true","data-cp-overlay":"filters"});
-      library.style.cssText="position:fixed!important;width:0!important;height:0!important;pointer-events:none!important;overflow:hidden!important";
-      const defs=svg(library,"defs");
-      document.documentElement.appendChild(library);
+      const defs = createLibrary();
       const primary=rectangles[0];
       const row=Math.max(0,primary.top)+Math.min(primary.height,innerHeight)*(.3+random()*.4);
       for(const [index, el] of targets.entries()) {
@@ -179,5 +197,110 @@ globalThis.createCyberpunkDisplay = function () {
       return false;
     }
   }
-  return {types,start,stop, level(value){for(const entry of active) entry.update(value);}};
+  // A click owns one world-space wave. Each filter samples the same two lobes
+  // where the circle intersects its element's local horizontal or vertical strips.
+  function ripple(x, y, amplitude, width, fringe) {
+    stop();
+    if (!window.SVGFEDisplacementMapElement) return null;
+    const targets = candidates(null, null, true);
+    if (!targets.length) return null;
+    const regions = targets.map(el => ({ el, rect: el.getBoundingClientRect() }));
+    const defs = createLibrary();
+    for (const region of regions) {
+      const { rect: r } = region;
+      const dx = r.left - x, dy = r.top - y;
+      region.near = Math.hypot(Math.max(dx, -dx - r.width, 0), Math.max(dy, -dy - r.height, 0));
+      region.far = Math.hypot(Math.max(Math.abs(dx), Math.abs(dx + r.width)), Math.max(Math.abs(dy), Math.abs(dy + r.height)));
+      region.id = "cp-display-" + crypto.getRandomValues(new Uint32Array(2)).join("-");
+      const pad = Math.ceil(amplitude + width);
+      const box = { x: -pad, y: -pad, width: r.width + pad * 2, height: r.height + pad * 2 };
+      const filter = svg(defs, "filter", { id: region.id, filterUnits: "userSpaceOnUse", ...box,
+        "color-interpolation-filters": "sRGB" });
+      const inputs = ["neutral"];
+      svg(filter, "feFlood", { ...box, "flood-color": "#808080", result: "neutral" });
+      region.horizontal = r.width > r.height * 2 || (r.height < r.width * 2 &&
+        Math.abs(r.left + r.width / 2 - x) > Math.abs(r.top + r.height / 2 - y));
+      const along = region.horizontal ? r.height : r.width;
+      region.segments = Math.min(20, Math.max(4, Math.ceil(along / 22)));
+      region.tiles = [];
+      for (let i = 0; i < region.segments * 4; i++) {
+        const result = "segment" + i;
+        region.tiles.push(svg(filter, "feFlood", { result, width: 0, height: 0 }));
+        inputs.push(result);
+      }
+      const merge = svg(filter, "feMerge", { ...box, result: "field" });
+      for (const input of inputs) svg(merge, "feMergeNode", { in: input });
+      svg(filter, "feGaussianBlur", { ...box, in: "field", edgeMode: "duplicate", stdDeviation: width * .19, result: "soft" });
+      const displace = result => svg(filter, "feDisplacementMap", { ...box, in: "SourceGraphic", in2: "soft",
+        xChannelSelector: "R", yChannelSelector: "G", scale: 0, result });
+      region.map = displace("crest");
+      if (fringe) {
+        region.red = displace("redShift");
+        const isolate = (input, result, channels) => {
+          const matrix = Array(20).fill(0);
+          for (const channel of channels) matrix[channel * 6] = 1;
+          matrix[18] = 1;
+          svg(filter, "feColorMatrix", { in: input, result, type: "matrix", values: matrix.join(" ") });
+        };
+        isolate("redShift", "red", [0]);
+        isolate("crest", "cyan", [1, 2]);
+        svg(filter, "feBlend", { in: "cyan", in2: "red", mode: "screen" });
+      }
+    }
+    return (radius, strength) => {
+      for (const region of regions) {
+        if (radius < region.near - width || radius > region.far + width * 2 || !region.el.isConnected) {
+          region.animation?.cancel();
+          region.animation = null;
+          continue;
+        }
+        const { rect: r, tiles } = region;
+        const horizontal = region.horizontal;
+        const along = horizontal ? r.height : r.width;
+        const across = horizontal ? r.width : r.height;
+        const center = horizontal ? y - r.top : x - r.left;
+        const origin = horizontal ? x - r.left : y - r.top;
+        const step = along / region.segments;
+        let index = 0;
+        for (let i = 0; i < region.segments; i++) {
+          const delta = (i + .5) * step - center;
+          for (let lobe = 0; lobe < 2; lobe++) {
+            const trailing = lobe === 0;
+            const distance = trailing ? radius - width * .84 : radius;
+            if (Math.abs(delta) >= distance) continue;
+            const chord = Math.sqrt(distance * distance - delta * delta);
+            for (let side = -1; side <= 1; side += 2) {
+              const edge = origin + side * chord;
+              if (edge < -width || edge > across + width) continue;
+              const tile = tiles[index++];
+              const span = Math.min(width * 1.55, width * .68 * distance / Math.max(1, chord));
+              const sign = trailing ? -.48 : 1;
+              const normal = side * chord / distance * sign, tangent = delta / distance * sign;
+              const red = horizontal ? normal : tangent, green = horizontal ? tangent : normal;
+              tile.setAttribute("x", horizontal ? edge - span / 2 : i * step);
+              tile.setAttribute("y", horizontal ? i * step : edge - span / 2);
+              tile.setAttribute("width", horizontal ? span : step + 1);
+              tile.setAttribute("height", horizontal ? step + 1 : span);
+              tile.setAttribute("flood-color", `rgb(${Math.round(128 - red * 127)} ${Math.round(128 - green * 127)} 128)`);
+            }
+          }
+        }
+        for (let i = index; i < region.used; i++) tiles[i].setAttribute("width", 0);
+        region.used = index;
+        region.map.setAttribute("scale", amplitude * 2 * strength);
+        region.red?.setAttribute("scale", (amplitude + fringe) * 2 * strength);
+        if (!index && region.animation) {
+          region.animation.cancel();
+          region.animation = null;
+        } else if (!region.animation && index) {
+          const filter = 'url("#' + region.id + '")';
+          region.animation = region.el.animate([{ filter }, { filter }], { duration: 1, fill: "both" });
+          region.animation.pause();
+          if (!active.includes(region)) active.push(region);
+        }
+      }
+    };
+  }
+
+  return {types,start,stop,ripple, level(value){for(const entry of active) entry.update(value);}};
 };

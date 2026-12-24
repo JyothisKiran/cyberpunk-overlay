@@ -59,7 +59,7 @@ async function act(tabId, request) {
           await chrome.scripting.executeScript({
             target, func: preferences => { globalThis.cyberpunkInitialPreferences = preferences; }, args: [value],
           });
-          await chrome.scripting.executeScript({ target, files: ["settings.js", "display.js", "overlay.js"] });
+          await chrome.scripting.executeScript({ target, files: ["settings.js", "display.js", "interaction.js", "overlay.js"] });
         } catch (error) {
           await chrome.scripting.removeCSS({ ...stylesheet, target }).catch(() => {});
           throw error;

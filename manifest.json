@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Cyberpunk DOM Overlay",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Customize a readable neon cyberpunk overlay on the current webpage.",
   "permissions": ["activeTab", "scripting", "storage"],
   "background": { "service_worker": "service-worker.js" },

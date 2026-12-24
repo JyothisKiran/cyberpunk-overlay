@@ -10,10 +10,38 @@
     Balanced: [58, 57, 76, 52, 66, 80, 71, 53, 280, true, true, true],
     Overdrive: [100, 100, 100, 100, 100, 100, 100, 100, 320, true, true, true],
   };
+  const interactions = {
+    trail: {
+      label: "Cursor trail",
+      controls: {
+        intensity: ["Intensity", 0, 100, "%"],
+        length: ["Trail length", 100, 500, " ms"],
+        speed: ["Colour speed", 20, 200, "%"],
+      },
+    },
+    ripple: {
+      label: "DOM ripple",
+      controls: {
+        intensity: ["Displacement", 0, 100, "%"],
+        duration: ["Duration", 600, 1000, " ms"],
+        width: ["Wavefront width", 36, 84, " px"],
+        fringe: ["Chromatic fringe", 0, 100, "%"],
+      },
+    },
+  };
+
+  function interactionPreset(profile) {
+    const subtle = profile !== "Overdrive";
+    const enabled = profile !== "Minimal";
+    return {
+      trail: { enabled, intensity: subtle ? 40 : 85, length: subtle ? 180 : 300, speed: subtle ? 65 : 110 },
+      ripple: { enabled, intensity: subtle ? 45 : 90, duration: subtle ? 720 : 840, width: 56, fringe: subtle ? 30 : 70 },
+    };
+  }
   function preset(profile) {
     const values = profiles[profile];
     return {
-      profile, effects: Object.fromEntries(Object.keys(effects).map((name, i) =>
+      profile, interactions: interactionPreset(profile), effects: Object.fromEntries(Object.keys(effects).map((name, i) =>
         [name, { enabled: values[i] > 0, intensity: values[i] || 50 }])),
       frequency: values[7], duration: values[8], activation: values[9], hud: values[10], ambient: values[11],
     };
@@ -36,9 +64,19 @@
     result.frequency = number(value.frequency, 0, 100, defaults.frequency);
     result.duration = number(value.duration, 180, 420, defaults.duration);
     for (const name of ["activation", "hud", "ambient"]) result[name] = enabled(value[name], defaults[name]);
+    // Older Custom profiles have no interaction settings. Fill in only the missing fields.
+    result.interactions = defaults.interactions;
+    for (const [name, { controls }] of Object.entries(interactions)) {
+      const saved = value.interactions?.[name];
+      const current = result.interactions[name];
+      current.enabled = enabled(saved?.enabled, current.enabled);
+      for (const [field, [, min, max]] of Object.entries(controls)) {
+        current[field] = number(saved?.[field], min, max, current[field]);
+      }
+    }
     return result;
   }
   const interval = frequency => [Math.round(30000 - 22000 * frequency / 100),
     Math.round(55000 - 40000 * frequency / 100)];
-  globalThis.cyberpunkSettings = { key, effects, profiles, preset, normalize, interval };
+  globalThis.cyberpunkSettings = { key, effects, profiles, interactions, preset, normalize, interval };
 })();
