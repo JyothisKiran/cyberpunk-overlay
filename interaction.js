@@ -74,7 +74,8 @@
     return true;
   }
 
-  globalThis.createCyberpunkInteraction = function (spatial, canMove, canStart) {
+  globalThis.createCyberpunkInteraction = function (spatial, session, canStart) {
+    const { canMove, listen } = session;
     let preferences, canvas, ctx, field, press, stats;
     let sequence = 0, lastField = 0, dirty = false;
     let frame = 0, lastFrame = 0, slowFrames = 0;
@@ -83,7 +84,6 @@
     const pool = Array.from({ length: 16 }, () => ({}));
     const buffers = Array.from({ length: 96 }, () => ({}));
     let cursor = 0;
-    const listeners = new AbortController();
 
     function retire(expired) {
       const wave = waves.shift();
@@ -280,13 +280,12 @@
       start(event.clientX, event.clientY);
     }
 
-    const options = { capture: true, passive: true, signal: listeners.signal };
-    document.addEventListener("pointermove", move, options);
-    document.addEventListener("pointerdown", down, options);
-    document.addEventListener("click", click, options);
-    document.addEventListener("pointercancel", stop, options);
-    document.addEventListener("dragstart", stop, options);
-    document.addEventListener("keydown", () => { lastKey = performance.now(); stop(); }, options);
+    listen(document, "pointermove", move, true);
+    listen(document, "pointerdown", down, true);
+    listen(document, "click", click, true);
+    listen(document, "pointercancel", stop, true);
+    listen(document, "dragstart", stop, true);
+    listen(document, "keydown", () => { lastKey = performance.now(); stop(); }, true);
 
     return {
       debug(enabled) {
@@ -317,7 +316,7 @@
       get active() { return waves.length > 0; },
       get busy() { return waves.length > 0 || performance.now() - lastMove < 350; },
       stop,
-      disable() { listeners.abort(); stop(); },
+      disable: stop,
     };
   };
 })();

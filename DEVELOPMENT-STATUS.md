@@ -40,3 +40,31 @@ The headed regression checks passed partial script injection, settings migration
 The 901.5-second run predates the small heading-target fix. The focused 42-second rerun covers the current renderer. The two GPU samples do not establish a long-term GPU trend. See rechecked.json for current timing. Frame p95 missed 20 ms on Wikipedia and the streaming fixture. Genuine response p95 exceeded 33.3 ms on anonymous ChatGPT, GitHub and the mixed-site fixture. Recurring long gaps remain unresolved. The 699.8 ms gap cannot be attributed to a single synchronous extension callback from these traces.
 
 Next action is physical mouse acceptance on Wikipedia and an authenticated, streaming ChatGPT conversation. Retest repeated clicks, zoom changes and nested scrolling. If pauses recur, correlate the exact frame with compositor and GPU traces on the affected hardware before making further renderer changes.
+
+## v1.3.0 modular theme upgrade
+
+The starting tree is clean at 89ef2e8, including both dependency recovery fixes. The v1.2.2 physical acceptance and performance findings above remain open. The first headed baseline fixture run recorded 30/30 SVG responses, peak eight, and a 300 ms maximum. A headless baseline is running for comparison.
+
+The planned registry keeps Cyberpunk as the only available renderer. Sketchbook and Moonless are preview-only metadata. A versioned local record will isolate preferences and saved Custom profiles by theme. The service worker will coordinate tab-scoped replacement and selection, with a shared runtime for motion, inputs, scheduling and cleanup. Next action is to implement the registry, storage adapter and runtime without changing Cyberpunk visual algorithms.
+
+## v1.3.0 registry and lifecycle
+
+The complete headless v1.2.2 fixture baseline passed with 60/60 genuine responses, peak nine and no cancellations. The baseline is in ../cyberpunk-overlay-v1.3.0-evidence/baseline-headless.json. It included a 449.9 ms maximum frame, so performance concerns remain open.
+
+themes.js defines the registry, model metadata and version 1 overlayConfig normalization. The worker serializes migrations and writes and coordinates per-document activation. runtime.js owns the motion policy, listener scope, timers, animations, optional hold tracking and settings subscriptions. overlay.js and interaction.js now use that session while preserving the existing rendering algorithms and cyberpunkOverlay console alias. The manifest is at 1.3.0. Next action is to connect the popup, validate migration and test theme replacement with a fixture.
+
+## v1.3.0 popup and theme replacement
+
+The popup opens on Themes and shows a selectable Cyberpunk card plus two disabled previews. Customize contains the four Cyberpunk presets and all existing effect controls. Preview contains the seven actions. Keyboard navigation and master status are shared. A fixture exposed a stale panel after a worker-initiated theme change. The popup now refreshes the selected model when the active theme changes.
+
+Headed Chromium passed migration of saved Custom settings and Minimal, inactive selection, unavailable-theme rejection, reduced motion and hold cancellation. The test-only registry entry in tests/themes.mjs verified replacement in both directions, separate stored presets, scoped defaults and cleanup. The production registry contains only Cyberpunk as an available theme. Screenshots are in ../cyberpunk-overlay-v1.3.0-evidence. The canvas-hidden grid check also passed. Next action is the full fixture regression, any remaining worker and popup fixes, and documentation.
+
+## v1.3.0 delivery checkpoint
+
+Manifest, popup and README now identify DOM Overlay 1.3.0. The new files are themes.js, runtime.js, tests/themes.mjs and tests/theme-fixture.js. The worker, Cyberpunk entry, input module, settings, popup and existing test harnesses were updated. Legacy preferences and customPreferences are retained as a backup. The worker serializes changes to overlayConfig and protects newer schema versions from accidental overwrite.
+
+Headed Chromium verified popup navigation and screenshots, migration, safe bounds, inactive selection, hold progress and cancellation, native clicks, scoped defaults, switch cleanup and per-tab navigation. An occluded headed window suspended the long fixture run. The headless rerun passed 60/60 SVG responses, peak eight, zero premature cancellations, profiles, same-origin clicks, scroll, resize, DPR 2 and reduced motion. The maximum frame was 533.3 ms. The v1.2.2 performance and physical acceptance issues remain open.
+
+Additional Chromium checks passed partial injection recovery, strict CSP and contrast, six glitch and activation previews, seven intensity controls, rapid slider updates, keyboard shortcut, restricted Chrome page, persistence after restart and cleanup. Syntax and git diff --check passed. Evidence is in ../cyberpunk-overlay-v1.3.0-evidence including themes.png, customize.png, preview.png, grid/states.json and current.json. No commits or pushes.
+
+Next action is manual verification of the upgrade over an existing Custom profile, followed by the outstanding physical-mouse checks. Sketchbook and Moonless remain disabled until their own renderers and settings models are implemented.

@@ -1,25 +1,32 @@
-# Cyberpunk DOM Overlay
+# DOM Overlay
 
-Cyberpunk DOM Overlay applies a reversible cyberpunk theme to the current webpage. Version 1.2.2 combines simultaneous click ripples into a shared displacement field for each visible surface. It runs as a Manifest V3 Chrome extension with vanilla JavaScript and CSS. It needs no build step and requests `activeTab`, `scripting`, and `storage` for local preferences.
+DOM Overlay applies a reversible visual theme to the current tab. Version 1.3.0 introduces a theme registry and a theme-first control panel. **Cyberpunk** is available with its v1.2.2 renderer. **Sketchbook** and **Moonless** are preview cards for future releases. The Manifest V3 Chrome extension uses vanilla JavaScript and CSS, needs no build step, and requests `activeTab`, `scripting`, and `storage`.
 
 ## Install or update
 
 1. Keep the project files together and open `chrome://extensions`.
 2. Turn on **Developer mode**.
 3. Choose **Load unpacked** and select the folder containing `manifest.json`. For an existing unpacked installation, click **Reload** on the extension card and refresh any test tabs.
-4. Pin **Cyberpunk DOM Overlay** in the Extensions menu for quick access.
+4. Pin **DOM Overlay** in the Extensions menu for quick access.
 
 ## Use and test
 
-1. Open the toolbar popup and switch on **Overlay on current tab**. The popup and toolbar badge reflect the current tab. Open a second tab to try a separate toggle and reload a page to confirm activation resets.
-2. Choose **Minimal**, **Balanced**, or **Overdrive**. Changing an effect, timing value, or display switch changes the profile to **Custom**. Use **Timing & display** for ambient frequency, glitch duration, activation animation, the HUD, and ambient animations. The frequency slider runs from roughly 30–55 seconds at its slow end to 8–15 seconds at its fast end.
+1. Open the toolbar popup on **Themes** and select **Cyberpunk**. Selection remembers the theme. Use **Overlay on current tab** to activate it. The badge and popup reflect the current document. Open a second tab to try a separate toggle and reload a page to confirm activation resets.
+2. Open **Customize** and choose **Minimal**, **Balanced**, or **Overdrive**. Changing an effect, timing value, or display switch changes the profile to **Custom**. Use **Timing & display** for ambient frequency, glitch duration, activation animation, the HUD, and ambient animations. The frequency slider runs from roughly 30–55 seconds at its slow end to 8–15 seconds at its fast end.
 3. Open **Preview** with the overlay on to play an effect on the page. Effects use your current settings. Reduced motion, hidden tabs, text selection, and ongoing animations can pause previews.
-4. Use **Restore defaults** to return to Overdrive. Settings persist across restarts and apply to all currently enabled tabs. Tab activation is per document.
+4. Use **Restore defaults** in Customize to reset the selected theme. Cyberpunk returns to Overdrive and clears its saved Custom profile. Settings persist across restarts and apply to tabs using that theme. Selecting an available theme replaces an active overlay in the current tab and leaves an inactive tab off.
 5. Press **Alt+Shift+Y** to toggle without opening the popup. Select **Edit shortcut** to reassign the command in Chrome. Chrome and system shortcuts can take precedence.
 
-## Interaction effects
+## Theme architecture and settings
 
-Expand **Interaction effects** under **Effects**. Minimal disables both interactions, Balanced uses lower intensities, and Overdrive enables both by default. Editing a setting selects Custom. Existing saved profiles keep their original values and receive defaults for any missing interaction settings.
+- `themes.js` registers each theme's metadata, palette, typography, settings model and renderer files. The Cyberpunk model in `settings.js` supplies its presets, validation, effect controls and previews. A theme becomes selectable when it provides both a model and a renderer.
+- `service-worker.js` serializes actions per tab, checks the current document ID, and injects the selected theme's resources. It removes the previous renderer and stylesheet before activation. A full page navigation resets activation.
+- `runtime.js` owns the session's input listeners, motion preferences, animation handles, timers and live settings subscription. Renderers supply `start`, `update`, `preview` and `disable`. Cyberpunk keeps its own DOM restoration, display and interaction algorithms. The optional `session.longPress` tracks a single hold, reports charge progress and cancels on early release, movement, scrolling, selection, focus changes or disposal. It leaves browser actions intact.
+- `chrome.storage.local` stores `overlayConfig` with `version: 1`, `selectedTheme` and a `themes` map. Each theme has its own `preferences` and `customPreferences`. On first use the worker imports the legacy keys into `themes.cyberpunk`, validates fields with the existing model and keeps the old values as a backup. Later writes update the selected theme's record. Activation state is document-local.
+
+## Cyberpunk interaction effects
+
+Expand **Interaction effects** under **Customize**. Minimal disables both interactions, Balanced uses lower intensities, and Overdrive enables both by default. Editing a setting selects Custom. Existing saved profiles keep their original values and receive defaults for any missing interaction settings.
 
 - **Cursor trail** follows mouse and trackpad movement with a short cyan, magenta, yellow, and violet trace. Intensity sets opacity, length controls the 100–500 ms fade, and colour speed adjusts the cycle. The native pointer stays visible. The trail stops drawing once it fades.
 - **DOM ripple** starts from a primary mouse click. Use the displacement slider for up to 18 px, duration for 600–1,000 ms, wavefront width for 36–84 px, and chromatic fringe for up to 3 px of channel separation. **Preview → DOM ripple** starts a wave at the centre of the viewport. The preview respects the ripple switch and reduced motion.
@@ -51,6 +58,7 @@ The JSON reports frame intervals in milliseconds, counts above 16.75 and 33.3 ms
 
 Run the following checks separately using the same browser and environment. Change `RUN` for each benchmark to preserve earlier results.
 
+- `node tests/themes.mjs` checks migration, keyboard navigation, popup screenshots, reduced motion, long-press cancellation and theme replacement. It uses a disposable test profile and a temporary test-only renderer. The migration test seeds demo preferences, so use a fresh profile.
 - `node tests/stability.mjs` records Chromium timing and trace summaries for the public ChatGPT page, Wikipedia, GitHub and seven configurations of the streaming fixture. Set `SITES=stream` for local testing. Presentation intervals include periods when the page is idle. Click Event Timing entries have a 16 ms reporting threshold.
 - `node tests/visual.mjs` records only the local reference grid, hiding the canvas to check three independently propagating waves. Set `ZOOM=1` to check browser zoom from 80% through 200% at DPR 1 and 2. `node tests/prototype.mjs` compares local SVG and CSS techniques.
 - Set `SOAK=900` and run `node tests/stability.mjs` in a dedicated headless browser for the 15-minute streaming test. It records heap, DOM and listener counts, active resources, cancellations, expirations and cleanup. Close the test browser after the run.
@@ -69,6 +77,7 @@ For manual testing, use Overdrive on a long article. Trace slow circles and fast
 
 ## Known limitations
 
+- **Cyberpunk v1.2.2 manual acceptance remains open.** The earlier headed tests missed the 20 ms frame p95 target on Wikipedia and the streaming fixture. Genuine displacement latency exceeded 33.3 ms p95 on the anonymous ChatGPT page and GitHub. Long frame gaps remain unexplained. The v1.3.0 architecture change leaves these performance concerns open. Test with a physical mouse in an authenticated, streaming ChatGPT conversation and on Wikipedia, watching text and panel edges during successive clicks, scrolling and zoom changes. See [DEVELOPMENT-STATUS.md](DEVELOPMENT-STATUS.md) for the measurements.
 - Chrome blocks injection on internal browser pages, the Chrome Web Store, and other restricted pages. The action shows an unavailable indicator when Chrome rejects the toggle.
 - The theme is scoped to the current document's light DOM. Embedded frames and shadow DOM interiors retain their own styles. A full reload or navigation resets the theme.
 - Complex image-backed panels, logo wrappers, code samples, and charts can retain lighter original surfaces to keep their content readable. CSS-only state changes, overlapping layers, and custom-drawn widgets can still need site-specific styling.
@@ -78,7 +87,7 @@ For manual testing, use Overdrive on a long article. Trace slow circles and fast
 
 ## Developer preview
 
-Enable the overlay, open DevTools, and choose the Cyberpunk DOM Overlay extension context in the Console. Run `cyberpunkOverlay.preview("combined", 103)` to replay a burst. The seed fixes region and band selection for the same viewport and DOM. Choose `drift`, `tear`, `wave`, `corruption`, or `combined`. Use `canvas` to compare the previous renderer or `ripple` to trigger a centred wave. A false return means the request was suppressed, for example during typing, an existing event, or reduced motion.
+Enable Cyberpunk, open DevTools, and choose the DOM Overlay extension context in the Console. Run `cyberpunkOverlay.preview("combined", 103)` to replay a burst. The seed fixes region and band selection for the same viewport and DOM. Choose `drift`, `tear`, `wave`, `corruption`, or `combined`. Use `canvas` to compare the previous renderer or `ripple` to trigger a centred wave. A false return means the request was suppressed, for example during typing, an existing event, or reduced motion.
 
 The glitch renderer limits each burst to four non-overlapping targets totaling at most 640,000 CSS pixels. The ripple uses up to six regions totaling at most 540,000 CSS pixels, with at most 36 cells per region. Filters and their animation handles are removed after the event, on interruption, and on disable. The extension renders locally using the browser's existing page paint. It uses no screen capture API.
 

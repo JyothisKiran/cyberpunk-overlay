@@ -1,5 +1,5 @@
 (() => {
-  const key = "preferences";
+  const defaultProfile = "Overdrive";
   const effects = {
     chromatic: "Chromatic aberration", fracture: "Fractured displacement",
     scanlines: "CRT scanlines", signal: "Signal distortion", pixels: "Pixel corruption",
@@ -78,5 +78,17 @@
   }
   const interval = frequency => [Math.round(30000 - 22000 * frequency / 100),
     Math.round(55000 - 40000 * frequency / 100)];
-  globalThis.cyberpunkSettings = { key, effects, profiles, interactions, preset, normalize, interval };
+  const options = {
+    frequency: ["Ambient frequency", 0, 100], duration: ["Glitch duration", 180, 420],
+    activation: ["Activation animation"], hud: ["Floating HUD"], ambient: ["Ambient animations"],
+  };
+  const previews = [
+    ["chromatic", "drift", "Chromatic aberration"], ["fracture", "tear", "Fractured displacement"],
+    ["signal", "wave", "Signal distortion"], ["pixels", "corruption", "Pixel corruption"],
+    ["combined", "combined", "Combined glitch"], ["activation", "activation", "Full activation"],
+    ["ripple", "ripple", "DOM ripple"],
+  ];
+  globalThis.cyberpunkSettings = {
+    defaultProfile, effects, profiles, interactions, options, previews, preset, normalize, interval,
+  };
 })();

@@ -1,4 +1,4 @@
-const model = cyberpunkSettings;
+const { registry, available, key, normalize } = overlayThemes;
 const el = id => document.getElementById(id);
 const make = (tag, props) => Object.assign(document.createElement(tag), props);
 const effectControls = new Map();
@@ -6,6 +6,11 @@ const optionControls = new Map();
 const interactionControls = new Map();
 const profileButtons = new Map();
 const previewButtons = new Map();
+const themeButtons = new Map();
+let model;
+let themeId;
+let activeTheme;
+let currentConfig;
 let preferences;
 let custom;
 let tabId;
@@ -22,7 +27,10 @@ function flush() {
   clearTimeout(timer);
   if (!dirty) return Promise.resolve();
   dirty = false;
-  return chrome.storage.local.set({ [model.key]: preferences, customPreferences: custom ?? null }).catch(() => {
+  const record = { preferences, customPreferences: custom ?? null };
+  return chrome.runtime.sendMessage({ type: "save", themeId, record }).then(result => {
+    if (!result?.saved) throw Error("Settings write failed");
+  }).catch(() => {
     showNotice("The settings could not be saved.");
   });
 }
@@ -43,6 +51,10 @@ function save(delay = false) {
 }
 
 function render() {
+  for (const [id, button] of themeButtons) {
+    button.setAttribute("aria-pressed", String(id === themeId));
+    button.querySelector(".state").textContent = !available(id) ? "Coming soon" : id === themeId ? "Selected" : "Select";
+  }
   for (const [name, button] of profileButtons) button.setAttribute("aria-pressed", String(preferences.profile === name));
   for (const [name, { check, range, output }] of effectControls) {
     const { enabled, intensity } = preferences.effects[name];
@@ -83,24 +95,28 @@ function renderStatus() {
     unavailable: "Unavailable on this page" }[status];
   el("toggle").disabled = busy || !["on", "off"].includes(status);
   el("toggle").setAttribute("aria-checked", String(status === "on"));
+  el("tab-theme").textContent = activeTheme ? "Current tab · " + registry[activeTheme].name : "Current tab";
+  for (const [id, button] of themeButtons) button.disabled = !available(id) || busy;
   for (const [name, button] of previewButtons) {
-    button.disabled = busy || status !== "on" || (name in model.effects &&
+    button.disabled = busy || status !== "on" || activeTheme !== themeId || (name in model.effects &&
       (!preferences.effects[name].enabled || preferences.effects[name].intensity === 0));
-    if (name === "ripple") {
+    if (name === "ripple" && model.interactions.ripple) {
       const ripple = preferences.interactions.ripple;
       button.disabled ||= !ripple.enabled || !ripple.intensity;
     }
   }
 }
 
-async function request(type, kind) {
+async function request(type, kind, id = themeId) {
   const focused = document.activeElement;
   busy = true;
   renderStatus();
   try {
     if (type !== "status") await flush();
-    const result = await chrome.runtime.sendMessage({ type, kind, tabId });
+    const result = await chrome.runtime.sendMessage({ type, kind, tabId, themeId: id });
+    if (result?.config) applyConfig(result.config, result.themeId);
     status = result?.status ?? "unavailable";
+    activeTheme = result?.themeId;
     if (result?.error) showNotice("The action could not be completed.");
     else if (type === "preview") showNotice(result.played ? "Preview sent to the page." :
       "Preview paused. Check enabled effects, text selection, reduced motion, or an ongoing effect.");
@@ -134,16 +150,27 @@ function slider(name, label, min, max, onInput) {
   return [input, output];
 }
 
-async function init() {
-  const [storage, [tab], commands] = await Promise.all([
-    chrome.storage.local.get([model.key, "customPreferences"]), chrome.tabs.query({ active: true, currentWindow: true }),
-    chrome.commands.getAll(),
-  ]);
-  preferences = model.normalize(storage[model.key]);
-  if (preferences.profile === "Custom") custom = preferences;
-  else if (storage.customPreferences?.profile === "Custom") custom = model.normalize(storage.customPreferences);
-  tabId = tab?.id;
-  el("binding").textContent = commands.find(item => item.name === "toggle-overlay")?.shortcut || "Unassigned";
+function applyConfig(config, current = activeTheme) {
+  currentConfig = config;
+  const id = available(current) ? current : config.selectedTheme;
+  if (id !== themeId) {
+    themeId = id;
+    model = registry[id].model;
+    buildControls();
+  }
+  const record = config.themes[id];
+  preferences = record.preferences;
+  custom = record.customPreferences;
+  render();
+}
+
+function buildControls() {
+  for (const controls of [profileButtons, effectControls, interactionControls, optionControls, previewButtons]) {
+    controls.clear();
+  }
+  for (const name of ["profiles", "effects", "interaction-controls", "timing", "previews"]) el(name).replaceChildren();
+  el("profiles-label").textContent = registry[themeId].name + " · Effect preset";
+  el("preview-description").textContent = "Preview " + registry[themeId].name + " effects on the current tab.";
 
   for (const name of [...Object.keys(model.profiles), "Custom"]) {
     const button = make("button", { type: "button", textContent: name });
@@ -187,13 +214,10 @@ async function init() {
     interactionControls.set(name, { check, sliders });
   }
 
-  for (const [name, label] of Object.entries({
-    frequency: "Ambient frequency", duration: "Glitch duration",
-    activation: "Activation animation", hud: "Floating HUD", ambient: "Ambient animations",
-  })) {
+  for (const [name, [label, min, max]] of Object.entries(model.options)) {
     const row = make("div", { className: "option" });
-    if (name === "frequency" || name === "duration") {
-      const [input, output] = slider(name, label, name === "frequency" ? 0 : 180, name === "frequency" ? 100 : 420,
+    if (Number.isFinite(min)) {
+      const [input, output] = slider(name, label, min, max,
         number => change(value => { value[name] = number; }, true));
       row.append(make("label", { htmlFor: name, textContent: label }), input, output);
       optionControls.set(name, { input, output });
@@ -206,30 +230,58 @@ async function init() {
     el("timing").append(row);
   }
 
-  for (const [name, kind, label] of [
-    ["chromatic", "drift", "Chromatic aberration"], ["fracture", "tear", "Fractured displacement"],
-    ["signal", "wave", "Signal distortion"], ["pixels", "corruption", "Pixel corruption"],
-    ["combined", "combined", "Combined glitch"], ["activation", "activation", "Full activation"],
-    ["ripple", "ripple", "DOM ripple"],
-  ]) {
+  for (const [name, kind, label] of model.previews) {
     const button = make("button", { type: "button", textContent: label });
     button.addEventListener("click", () => request("preview", kind));
     previewButtons.set(name, button);
     el("previews").append(button);
   }
+}
 
-  for (const button of document.querySelectorAll("[data-view]")) {
+async function init() {
+  const [storage, [tab], commands] = await Promise.all([
+    chrome.storage.local.get([key, "preferences", "customPreferences"]),
+    chrome.tabs.query({ active: true, currentWindow: true }), chrome.commands.getAll(),
+  ]);
+  tabId = tab?.id;
+  el("binding").textContent = commands.find(item => item.name === "toggle-overlay")?.shortcut || "Unassigned";
+  for (const theme of Object.values(registry)) {
+    const button = make("button", { type: "button", className: "theme-card", disabled: !available(theme.id) });
+    const art = make("span", { className: "art " + theme.preview });
+    art.setAttribute("aria-hidden", "true");
+    const content = make("span", { className: "theme-copy" });
+    content.append(make("strong", { textContent: theme.name }), make("span", { textContent: theme.description }));
+    const state = make("span", { className: "state" });
+    button.append(art, content, state);
+    button.addEventListener("click", () => request("select", undefined, theme.id));
+    themeButtons.set(theme.id, button);
+    el("themes").append(button);
+  }
+  applyConfig(normalize(storage[key], storage));
+  const views = [...document.querySelectorAll("[data-view]")];
+  for (const button of views) {
     button.addEventListener("click", () => {
-      for (const view of document.querySelectorAll("[data-view]")) {
-        view.setAttribute("aria-pressed", String(view === button));
+      for (const view of views) {
+        view.setAttribute("aria-selected", String(view === button));
+        view.tabIndex = view === button ? 0 : -1;
         el(view.dataset.view).hidden = view !== button;
       }
+      el("restore").hidden = button.dataset.view !== "tune";
       showNotice();
+    });
+    button.addEventListener("keydown", event => {
+      const i = views.indexOf(button);
+      const index = { ArrowLeft: (i + views.length - 1) % views.length, ArrowRight: (i + 1) % views.length,
+        Home: 0, End: views.length - 1 }[event.key];
+      if (index === undefined) return;
+      event.preventDefault();
+      views[index].focus();
+      views[index].click();
     });
   }
   el("toggle").addEventListener("click", () => request("toggle"));
   el("restore").addEventListener("click", () => {
-    preferences = model.preset("Overdrive");
+    preferences = model.preset(model.defaultProfile);
     custom = undefined;
     save();
     showNotice("Defaults restored.");
@@ -237,18 +289,16 @@ async function init() {
   el("shortcut").addEventListener("click", () => chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
   window.addEventListener("pagehide", flush);
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== "local" || dirty || !Object.hasOwn(changes, model.key)) return;
-    preferences = model.normalize(changes[model.key].newValue);
-    if (preferences.profile === "Custom") custom = preferences;
-    else if (changes.customPreferences) {
-      const saved = changes.customPreferences.newValue;
-      custom = saved?.profile === "Custom" ? model.normalize(saved) : undefined;
-    }
-    render();
+    if (area !== "local" || dirty || !Object.hasOwn(changes, key)) return;
+    applyConfig(normalize(changes[key].newValue));
   });
   chrome.runtime.onMessage.addListener(message => {
     if (message.type !== "tab-status" || message.tabId !== tabId) return;
     status = message.status;
+    activeTheme = message.themeId;
+    if (!dirty && themeId !== (activeTheme ?? currentConfig.selectedTheme)) {
+      applyConfig(currentConfig);
+    }
     renderStatus();
   });
   chrome.tabs.onUpdated.addListener((id, changes) => {

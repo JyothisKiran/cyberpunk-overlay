@@ -3,31 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cyberpunk Overlay</title>
+  <title>DOM Overlay</title>
   <link rel="stylesheet" href="popup.css">
   <script src="settings.js" defer></script>
+  <script src="themes.js" defer></script>
   <script src="popup.js" defer></script>
 </head>
 <body>
   <header class="mast">
-    <img src="icons/icon48.png" width="34" height="34" alt="">
-    <div><h1>Cyberpunk Overlay</h1><p>Display control</p></div>
-    <span class="version">V1.2.2</span>
+    <span class="mark" aria-hidden="true"></span>
+    <h1>DOM Overlay</h1>
+    <span class="version">v1.3.0</span>
   </header>
   <main>
     <section class="master" aria-label="Current tab overlay">
-      <div><span id="status" role="status">Checking tab</span><p>Current tab</p></div>
+      <div><span id="status" role="status">Checking tab</span><p id="tab-theme">Current tab</p></div>
       <button id="toggle" type="button" role="switch" aria-checked="false" aria-label="Overlay on current tab" disabled><span></span></button>
     </section>
-    <section class="profiles" aria-labelledby="profiles-label">
-      <h2 id="profiles-label">Profile</h2>
-      <div id="profiles" class="choices" role="group" aria-label="Profile"></div>
-    </section>
-    <div class="view" aria-label="Control panel view">
-      <button type="button" data-view="tune" aria-pressed="true" aria-controls="tune">Effects</button>
-      <button type="button" data-view="preview" aria-pressed="false" aria-controls="preview">Preview</button>
+    <div class="view" role="tablist" aria-label="Control panel">
+      <button type="button" id="themes-tab" role="tab" data-view="themes" aria-selected="true" aria-controls="themes">Themes</button>
+      <button type="button" id="tune-tab" role="tab" data-view="tune" aria-selected="false" aria-controls="tune" tabindex="-1">Customize</button>
+      <button type="button" id="preview-tab" role="tab" data-view="preview" aria-selected="false" aria-controls="preview" tabindex="-1">Preview</button>
     </div>
-    <section id="tune" aria-label="Effects">
+    <section id="themes" role="tabpanel" aria-labelledby="themes-tab"></section>
+    <section id="tune" role="tabpanel" aria-labelledby="tune-tab" hidden>
+      <div class="profiles">
+        <h2 id="profiles-label">Effect preset</h2>
+        <div id="profiles" class="choices" role="group" aria-labelledby="profiles-label"></div>
+      </div>
       <div id="effects"></div>
       <details id="interactions">
         <summary>Interaction effects</summary>
@@ -38,14 +41,14 @@
         <div id="timing"></div>
       </details>
     </section>
-    <section id="preview" aria-label="Preview" hidden>
-      <p>Play an effect on this tab using your current settings.</p>
+    <section id="preview" role="tabpanel" aria-labelledby="preview-tab" hidden>
+      <p id="preview-description"></p>
       <div id="previews" class="preview-grid"></div>
     </section>
     <p id="notice" role="status"></p>
   </main>
   <footer>
-    <button type="button" id="restore">Restore defaults</button>
+    <button type="button" id="restore" hidden>Restore defaults</button>
     <button type="button" id="shortcut">Edit shortcut <kbd id="binding"></kbd></button>
   </footer>
 </body>

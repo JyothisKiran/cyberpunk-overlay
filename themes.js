@@ -1,0 +1,71 @@
+// Shared by the popup, worker and isolated world. Only registered renderers
+// may be injected. Preview-only entries have no settings or executable files.
+(() => {
+  const key = "overlayConfig";
+  const version = 1;
+  const defaultTheme = "cyberpunk";
+  const registry = {
+    cyberpunk: {
+      id: "cyberpunk",
+      name: "Cyberpunk",
+      description: "Neon contrast, CRT scanlines and ripples that bend page content.",
+      preview: "cyberpunk",
+      palette: { background: "#090a0f", primary: "#00f3ff", accent: "#ff2daa", highlight: "#fcee0a" },
+      typography: "system-ui, sans-serif",
+      model: globalThis.cyberpunkSettings,
+      renderer: {
+        styles: ["overlay.css"],
+        scripts: ["settings.js", "display.js", "interaction.js"],
+        entry: "overlay.js",
+      },
+    },
+    sketchbook: {
+      id: "sketchbook",
+      name: "Sketchbook",
+      description: "Graphite strokes, paper grain and hand-drawn borders.",
+      preview: "sketchbook",
+      palette: { background: "#f1e9d8", primary: "#3b3935", accent: "#8b8172" },
+      typography: "Georgia, serif",
+    },
+    moonless: {
+      id: "moonless",
+      name: "Moonless",
+      description: "Monochrome ink, drifting smoke and a vertical slash.",
+      preview: "moonless",
+      palette: { background: "#101113", primary: "#f7f6ef", accent: "#a3a5aa" },
+      typography: "serif",
+    },
+  };
+
+  function available(id) {
+    return Object.hasOwn(registry, id) && Boolean(registry[id].renderer && registry[id].model);
+  }
+
+  function normalizeRecord(model, record) {
+    const preferences = model.normalize(record?.preferences);
+    const customPreferences =
+      preferences.profile === "Custom"
+        ? preferences
+        : record?.customPreferences?.profile === "Custom"
+          ? model.normalize(record.customPreferences)
+          : null;
+    return { preferences, customPreferences };
+  }
+
+  function normalize(value, legacy) {
+    const source = value?.version === version ? value : null;
+    const selectedTheme = available(source?.selectedTheme) ? source.selectedTheme : defaultTheme;
+    // Keep unknown records so a temporary downgrade cannot erase another
+    // theme's settings. Only a registered model can read or activate one.
+    const saved = source?.themes;
+    const themes = saved && typeof saved === "object" && !Array.isArray(saved) ? { ...saved } : {};
+    for (const [id, theme] of Object.entries(registry)) {
+      if (!available(id)) continue;
+      const record = !source && id === defaultTheme ? legacy : themes[id];
+      themes[id] = normalizeRecord(theme.model, record);
+    }
+    return { version, selectedTheme, themes };
+  }
+
+  globalThis.overlayThemes = { key, version, defaultTheme, registry, available, normalize, normalizeRecord };
+})();

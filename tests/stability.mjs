@@ -8,7 +8,7 @@ import {
   active,
   waitIdle,
   pause,
-  contexts,
+  overlayContext,
   evidence,
 } from "./interaction.mjs";
 import { writeFile } from "node:fs/promises";
@@ -82,7 +82,7 @@ async function configure(p, mode) {
   await until(
     async () =>
       await popup.e(
-        'chrome.storage.local.get("preferences").then(({preferences:p})=>p.interactions.trail.enabled===' +
+        'chrome.storage.local.get("overlayConfig").then(({overlayConfig:c})=>c.themes.cyberpunk.preferences).then(p=>p.interactions.trail.enabled===' +
           !controls[mode].includes("trail") +
           " && p.interactions.ripple.enabled===" +
           !controls[mode].includes("ripple") +
@@ -101,7 +101,7 @@ async function configure(p, mode) {
   await pause(450);
 }
 function world(p) {
-  const context = contexts.findLast((c) => c.name.includes("Cyberpunk"));
+  const context = overlayContext();
   assert.ok(context);
   return async (expression) => {
     const r = await p.send("Runtime.evaluate", { contextId: context.id, expression, returnByValue: true });

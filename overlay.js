@@ -1,25 +1,31 @@
 (async () => {
   function dependenciesReady() {
-    return typeof globalThis.cyberpunkSettings?.normalize === "function" &&
+    return typeof globalThis.overlayRuntime?.mount === "function" &&
+      globalThis.overlayThemes?.available("cyberpunk") &&
       typeof globalThis.createCyberpunkDisplay === "function" &&
       typeof globalThis.createCyberpunkInteraction === "function";
   }
 
-  if (globalThis.cyberpunkOverlay) return true;
+  if (globalThis.domOverlay) return globalThis.domOverlay.id === "cyberpunk";
   if (!dependenciesReady()) {
     try {
-      const loaded = await globalThis.chrome?.runtime?.sendMessage({ type: "overlay-dependencies" });
+      const loaded = await globalThis.chrome?.runtime?.sendMessage({ type: "overlay-dependencies", themeId: "cyberpunk" });
       if (!loaded) return false;
     } catch {
       // A tab can outlive the extension context when the unpacked build is reloaded.
       return false;
     }
-    if (globalThis.cyberpunkOverlay) return true;
+    if (globalThis.domOverlay) return globalThis.domOverlay.id === "cyberpunk";
     if (!dependenciesReady()) {
       console.warn("Cyberpunk Overlay could not load its scripts. Reload the extension and refresh this tab.");
       return false;
     }
   }
+  const mounted = globalThis.overlayRuntime.mount("cyberpunk", createCyberpunk);
+  if (mounted) globalThis.cyberpunkOverlay = globalThis.domOverlay;
+  return mounted;
+  function createCyberpunk(session, initialPreferences) {
+  const { restoreAttribute } = session;
   const root = document.documentElement;
   const active = "data-cyberpunk-dom-overlay";
   const originalMarker = root.getAttribute(active);
@@ -229,11 +235,6 @@
     return "rgb(" + channels.slice(0, 3).map(Math.round).join(", ") + ")";
   }
 
-  function restoreAttribute(element, name, value) {
-    if (value === null) element.removeAttribute(name);
-    else element.setAttribute(name, value);
-  }
-
   function apply(element, values) {
     let record = changes.get(element);
     if (!record && !values.some(Boolean)) return;
@@ -365,13 +366,32 @@
     schedule();
   }
 
-  globalThis.cyberpunkOverlay = {
+  return {
     preview: effects.preview,
     debug: effects.debug,
+    update: effects.update,
+    start() {
+      observer.observe(root, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["class", "id", "style", "role", "type", "open", "popover", "disabled", "contenteditable",
+          "aria-current", "aria-selected", "aria-disabled", "aria-expanded", "aria-level", "data-variant", "data-theme",
+          "data-color-mode", "hidden"],
+      });
+      session.listen(scheme, "change", refresh);
+      root.setAttribute(active, "pending");
+      queue(root);
+      const css = getComputedStyle(root);
+      for (const name of ["base", "panel", "raised", "yellow", "violet", "text"]) {
+        palette[name] = color(css.getPropertyValue("--cp-" + name).trim());
+      }
+      palette.primary = palette.yellow;
+      processBatch();
+    },
     disable() {
       observer.disconnect();
       cancelAnimationFrame(frame);
-      scheme.removeEventListener("change", refresh);
       effects.disable();
       restoreAttribute(root, active, originalMarker);
       for (const element of changes.keys()) apply(element, []);
@@ -381,49 +401,20 @@
     },
   };
 
-  observer.observe(root, {
-    subtree: true,
-    childList: true,
-    attributes: true,
-    attributeFilter: ["class", "id", "style", "role", "type", "open", "popover", "disabled", "contenteditable",
-      "aria-current", "aria-selected", "aria-disabled", "aria-expanded", "aria-level", "data-variant", "data-theme",
-      "data-color-mode", "hidden"],
-  });
-  scheme.addEventListener("change", refresh);
-  root.setAttribute(active, "pending");
-  queue(root);
-  try {
-    const css = getComputedStyle(root);
-    for (const name of ["base", "panel", "raised", "yellow", "violet", "text"]) {
-      palette[name] = color(css.getPropertyValue("--cp-" + name).trim());
-    }
-    palette.primary = palette.yellow;
-    processBatch();
-    return true;
-  } catch (error) {
-    globalThis.cyberpunkOverlay.disable();
-    throw error;
-  }
-
   function createEffects(root, revealTheme) {
     const config = globalThis.cyberpunkSettings;
-    let preferences = config.normalize(globalThis.cyberpunkInitialPreferences);
-    delete globalThis.cyberpunkInitialPreferences;
+    const { canMove, later, animate } = session;
+    let preferences = initialPreferences;
     const originalProperties = new Map();
     let originalRootStyle;
     let appliedRootStyle;
     let pageEditedRootStyle = false;
     const spatial = globalThis.createCyberpunkDisplay();
     delete globalThis.createCyberpunkDisplay;
-    const interactions = globalThis.createCyberpunkInteraction(spatial, canMove,
-      () => online && !screen.hasAttribute(phase) && !animations.size);
+    const interactions = globalThis.createCyberpunkInteraction(spatial, session,
+      () => online && !screen.hasAttribute(phase) && !session.animationCount);
     delete globalThis.createCyberpunkInteraction;
     let nextType = Math.floor(Math.random() * spatial.types.length);
-    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-    const forcedColors = matchMedia("(forced-colors: active)");
-    const listeners = new AbortController();
-    const animations = new Set();
-    const timers = new Set();
     const contentSlices = [];
     const phase = "data-cp-effect-phase";
     const preset = "data-cp-fx-preset";
@@ -462,28 +453,10 @@
       for (const element of [text, ...slices]) element.textContent = "CYBERPUNK / " + status;
     }
 
-    function canMove() {
-      return !document.hidden && !reducedMotion.matches && !forcedColors.matches;
-    }
-
     function canGlitch() {
       return canMove() && !interactions.active && !document.activeElement?.closest(sensitive)
         && document.getSelection()?.isCollapsed !== false
         && performance.now() - lastInput >= settings.inputQuietMs;
-    }
-
-    function later(callback, delay) {
-      const timer = setTimeout(() => {
-        timers.delete(timer);
-        callback();
-      }, delay);
-      timers.add(timer);
-    }
-
-    function animate(element, frames, options) {
-      const animation = element.animate(frames, options);
-      animations.add(animation);
-      animation.onfinish = () => animations.delete(animation);
     }
 
     function random(min, max) {
@@ -499,10 +472,7 @@
 
     function clearMotion(preservePress = false) {
       if (!preservePress) interactions.stop();
-      for (const timer of timers) clearTimeout(timer);
-      timers.clear();
-      for (const animation of animations) animation.cancel();
-      animations.clear();
+      session.clearMotion();
       clearSlices();
       screen.removeAttribute(phase);
     }
@@ -622,7 +592,7 @@
     }
 
     function burst(heading, type = spatial.types[nextType], seed = Math.random()*0xffffffff) {
-      if (!canGlitch() || screen.hasAttribute(phase) || animations.size) return false;
+      if (!canGlitch() || screen.hasAttribute(phase) || session.animationCount) return false;
       if (!hasSignal(type)) return false;
       screen.setAttribute(phase, heading ? "hover" : "burst");
       const duration = heading ? settings.burstMs * 0.78 : settings.burstMs;
@@ -644,7 +614,7 @@
           nextType += available.length > 1 ? 1 + Math.floor(Math.random() * (available.length - 1)) : 1;
           if (sweepNext && settings.scanner) sweep(settings.sweepMs, 0);
           sweepNext = !sweepNext;
-        } else if (!available.length && settings.scanner && canGlitch() && !animations.size) {
+        } else if (!available.length && settings.scanner && canGlitch() && !session.animationCount) {
           sweep(settings.sweepMs, 0);
         }
         scheduleAmbient();
@@ -671,7 +641,7 @@
       lastInput = performance.now();
       if (event.type === "scroll" || event.type === "resize") interactions.invalidate();
       else if (event.type !== "pointerdown") interactions.stop();
-      if (!animations.size && !screen.hasAttribute(phase)) return;
+      if (!session.animationCount && !screen.hasAttribute(phase)) return;
       clearMotion(event.type === "pointerdown");
       reveal();
       scheduleAmbient();
@@ -748,10 +718,7 @@
       }, settings.bootMs);
     }
 
-    function storageChanged(changes, area) {
-      if (area !== "local" || !Object.hasOwn(changes, config.key)) return;
-      const next = config.normalize(changes[config.key].newValue);
-      if (JSON.stringify(next) === JSON.stringify(preferences)) return;
+    function update(next) {
       preferences = next;
       if (!settings) return;
       clearMotion();
@@ -760,15 +727,15 @@
       scheduleAmbient();
     }
 
-    chrome.storage.onChanged.addListener(storageChanged);
     return {
+      update,
       debug: interactions.debug,
       changed: interactions.changed,
       preview(type = "combined", seed = 103) {
         if (!online || !canGlitch()) return false;
         if (type === "ripple") return interactions.preview();
         if (type === "activation") {
-          if (screen.hasAttribute(phase) || animations.size) return false;
+          if (screen.hasAttribute(phase) || session.animationCount) return false;
           if (!hasSignal("combined") && !settings.scanner) return false;
           clearMotion();
           boot(seed);
@@ -778,22 +745,12 @@
       },
       start() {
         applyPreferences();
-        // A popup edit can land between the worker's initial read and script injection.
-        const initial = preferences;
-        chrome.storage.local.get(config.key).then(values => {
-          if (!listeners.signal.aborted && initial === preferences) {
-            storageChanged({ [config.key]: { newValue: values[config.key] } }, "local");
-          }
-        }).catch(() => {});
-        const options = { passive: true, signal: listeners.signal };
-        document.addEventListener("visibilitychange", handleAvailability, options);
-        document.addEventListener("pointerover", handleHeadingHover, options);
+        session.onAvailability(handleAvailability);
+        session.listen(document, "pointerover", handleHeadingHover);
         for (const event of ["pointerdown", "keydown", "focusin", "selectionchange", "scroll"]) {
-          document.addEventListener(event, interrupt, { ...options, capture: true });
+          session.listen(document, event, interrupt, true);
         }
-        window.addEventListener("resize", interrupt, options);
-        reducedMotion.addEventListener("change", handleAvailability, options);
-        forcedColors.addEventListener("change", handleAvailability, options);
+        session.listen(window, "resize", interrupt);
         if (!preferences.activation || !canGlitch() || (!hasSignal("combined") && !settings.scanner)) {
           reveal();
           scheduleAmbient();
@@ -805,8 +762,6 @@
       disable() {
         clearMotion();
         interactions.disable();
-        listeners.abort();
-        chrome.storage.onChanged.removeListener(storageChanged);
         if (originalProperties.size && !pageEditedRootStyle && root.getAttribute("style") === appliedRootStyle) {
           restoreAttribute(root, "style", originalRootStyle);
         } else {
@@ -941,5 +896,6 @@
       context.fillText(run.text, x, baseline, run.width);
     }
     return surface;
+  }
   }
 })();

@@ -89,6 +89,7 @@ class CDP {
 }
 const browser = new CDP(browserInfo.webSocketDebuggerUrl);
 const contexts = [];
+const overlayContext = () => contexts.findLast((c) => c.name === "DOM Overlay" || c.name.includes("Cyberpunk"));
 browser.listeners.push((m) => {
   if (m.method === "Runtime.executionContextCreated") contexts.push(m.params.context);
 });
@@ -214,7 +215,7 @@ async function enable(p, profile = "Overdrive") {
 }
 
 async function instrument(p) {
-  const context = contexts.findLast((c) => c.name.includes("Cyberpunk"));
+  const context = overlayContext();
   assert.ok(context, "Extension isolated world not available");
   const run = async (expression) => {
     const r = await p.send("Runtime.evaluate", { contextId: context.id, expression, returnByValue: true });
@@ -480,7 +481,7 @@ async function capture(p) {
   await Promise.all(writes);
 }
 
-export { browser, server, tab, open, closePopup, until, enable, active, waitIdle, pause, contexts, evidence };
+export { browser, server, tab, open, closePopup, until, enable, active, waitIdle, pause, overlayContext, evidence };
 const report = {};
 try {
   if (standalone)

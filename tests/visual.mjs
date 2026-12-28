@@ -7,7 +7,7 @@ import {
   until,
   enable,
   pause,
-  contexts,
+  overlayContext,
   evidence,
 } from "./interaction.mjs";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
@@ -28,7 +28,7 @@ await p.send("Emulation.setEmulatedMedia", {
 });
 await p.waitFor(() => document.querySelector("figure img")?.naturalWidth > 0);
 await enable(p);
-const contextId = contexts.findLast((c) => c.name.includes("Cyberpunk")).id;
+const contextId = overlayContext().id;
 async function run(expression) {
   const result = await p.send("Runtime.evaluate", { expression, contextId, returnByValue: true });
   if (result.exceptionDetails) throw Error(result.exceptionDetails.exception.description);
