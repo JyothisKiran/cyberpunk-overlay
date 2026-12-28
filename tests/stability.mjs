@@ -9,6 +9,7 @@ import {
   waitIdle,
   pause,
   overlayContext,
+  selectCyberpunk,
   evidence,
 } from "./interaction.mjs";
 import { writeFile } from "node:fs/promises";
@@ -64,7 +65,7 @@ async function setup(name) {
 async function configure(p, mode) {
   if (mode === "disabled") return;
   const popup = await open(p);
-  await until(async () => await popup.e('!document.querySelector("#toggle").disabled'));
+  await selectCyberpunk(popup);
   await popup.e('document.querySelector("#restore").click()');
   const controls = {
     trail: ["ripple", "ambient"],

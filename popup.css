@@ -90,13 +90,7 @@ button:hover:enabled { border-color: #8d99b9; background-color: #262c3b; }
   box-shadow: 3px 2px #ff2daa;
 }
 .cyberpunk::after { width: 41px; height: 3px; background: #fff57e; right: 6px; bottom: 19px; }
-.sketchbook { background: repeating-linear-gradient(105deg,#7564450d 0 1px,transparent 1px 3px), #eee6d6; }
-.sketchbook::before {
-  inset: 14px 18px 16px 12px; border: 1px solid #585149;
-  transform: rotate(-7deg); box-shadow: 2px 1px 0 -1px #e4d9ca, 3px 2px 1px -1px #6e6557;
-  background: repeating-linear-gradient(0deg,#797267 0 1px,transparent 1px 6px) 8px 8px / 41px 24px no-repeat;
-}
-.sketchbook::after { inset: 42px 9px 11px 47px; transform: rotate(-28deg); background: repeating-linear-gradient(90deg,#2c2e35 0 1px,transparent 1px 4px); opacity: .6; }
+.sketchbook { background: #f3ebdd url("icons/sketchbook.svg") center / cover; }
 .moonless { background: radial-gradient(ellipse at 30% 66%,#555963,transparent 57%), #0e1014; }
 .moonless::before { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #ebe9e3; top: 16px; left: 24px; box-shadow: 0 0 10px #edf1f455; }
 .moonless::after { width: 5px; height: 94px; left: 46px; top: -10px; transform: rotate(19deg); background: #fbfaf4; clip-path: polygon(50% 0,100% 44%,0 100%,20% 37%); box-shadow: 0 0 9px white; }
@@ -116,7 +110,7 @@ details { margin-top: 4px; }
 summary { padding: 7px 0; cursor: pointer; color: var(--pink); font-weight: 660; }
 .interaction-group .option:has([type=checkbox]) { color: var(--cyan); font-weight: 650; }
 .interaction-group .option:has([type=range]) { padding-left: 25px; min-height: 29px; }
-.preview-grid button:last-child { grid-column: 1 / -1; }
+#preview[data-theme="cyberpunk"] .preview-grid button:last-child { grid-column: 1 / -1; }
 #preview { padding: 12px 0 4px; }
 #preview p { color: var(--muted); margin-bottom: 10px; }
 .preview-grid { grid-template-columns: 1fr 1fr; }

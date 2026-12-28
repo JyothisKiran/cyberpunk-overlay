@@ -24,8 +24,15 @@
       name: "Sketchbook",
       description: "Graphite strokes, paper grain and hand-drawn borders.",
       preview: "sketchbook",
-      palette: { background: "#f1e9d8", primary: "#3b3935", accent: "#8b8172" },
-      typography: "Georgia, serif",
+      palette: { background: "#F3EBDD", light: "#FAF6ED", aged: "#D8CEBD", faint: "#A29D95",
+        primary: "#55514D", accent: "#242321" },
+      typography: '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive',
+      model: globalThis.sketchbookSettings,
+      renderer: {
+        styles: ["sketchbook.css"],
+        scripts: ["sketchbook-settings.js", "sketchbook-graphics.js", "sketchbook-input.js"],
+        entry: "sketchbook.js",
+      },
     },
     moonless: {
       id: "moonless",

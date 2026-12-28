@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "DOM Overlay",
-  "version": "1.3.0",
-  "description": "Apply a customizable visual theme to the current tab. Includes Cyberpunk with contrast controls, animated effects and interactive ripples.",
+  "version": "1.3.1",
+  "description": "Apply Cyberpunk or Sketchbook to the current tab with adjustable visual effects, presets and interactive pointer trails.",
   "permissions": ["activeTab", "scripting", "storage"],
   "background": { "service_worker": "service-worker.js" },
   "action": {

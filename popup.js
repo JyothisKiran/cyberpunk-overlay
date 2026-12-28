@@ -100,9 +100,9 @@ function renderStatus() {
   for (const [name, button] of previewButtons) {
     button.disabled = busy || status !== "on" || activeTheme !== themeId || (name in model.effects &&
       (!preferences.effects[name].enabled || preferences.effects[name].intensity === 0));
-    if (name === "ripple" && model.interactions.ripple) {
-      const ripple = preferences.interactions.ripple;
-      button.disabled ||= !ripple.enabled || !ripple.intensity;
+    if (Object.hasOwn(model.interactions, name)) {
+      const interaction = preferences.interactions[name];
+      button.disabled ||= !interaction.enabled || !interaction.intensity;
     }
   }
 }
@@ -170,6 +170,9 @@ function buildControls() {
   }
   for (const name of ["profiles", "effects", "interaction-controls", "timing", "previews"]) el(name).replaceChildren();
   el("profiles-label").textContent = registry[themeId].name + " · Effect preset";
+  el("timing-group").hidden = !Object.keys(model.options).length;
+  el("interactions").open = themeId === "sketchbook";
+  el("preview").dataset.theme = themeId;
   el("preview-description").textContent = "Preview " + registry[themeId].name + " effects on the current tab.";
 
   for (const name of [...Object.keys(model.profiles), "Custom"]) {
@@ -247,6 +250,7 @@ async function init() {
   el("binding").textContent = commands.find(item => item.name === "toggle-overlay")?.shortcut || "Unassigned";
   for (const theme of Object.values(registry)) {
     const button = make("button", { type: "button", className: "theme-card", disabled: !available(theme.id) });
+    button.dataset.theme = theme.id;
     const art = make("span", { className: "art " + theme.preview });
     art.setAttribute("aria-hidden", "true");
     const content = make("span", { className: "theme-copy" });

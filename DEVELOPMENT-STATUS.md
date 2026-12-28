@@ -68,3 +68,19 @@ Headed Chromium verified popup navigation and screenshots, migration, safe bound
 Additional Chromium checks passed partial injection recovery, strict CSP and contrast, six glitch and activation previews, seven intensity controls, rapid slider updates, keyboard shortcut, restricted Chrome page, persistence after restart and cleanup. Syntax and git diff --check passed. Evidence is in ../cyberpunk-overlay-v1.3.0-evidence including themes.png, customize.png, preview.png, grid/states.json and current.json. No commits or pushes.
 
 Next action is manual verification of the upgrade over an existing Custom profile, followed by the outstanding physical-mouse checks. Sketchbook and Moonless remain disabled until their own renderers and settings models are implemented.
+
+## v1.3.1 Sketchbook implementation
+
+Started from clean af042c8. The v1.3.0 Chromium theme tests passed before the changes. Sketchbook is registered with Clean, Graphite, Rough and Custom. The registry loads sketchbook-settings.js, sketchbook-graphics.js, sketchbook-input.js, sketchbook.js and sketchbook.css. Moonless remains preview-only. Cyberpunk retains its earlier performance and physical acceptance limitations.
+
+The paper tile is seeded and generated once per session. A separate viewport layer draws seeded outlines on visible elements. The pointer renderer uses an 80-sample buffer, up to ten marks and one on-demand frame loop. The initial inspection covered public Wikipedia, GitHub dark, the anonymous ChatGPT shell, a Google verification page and the local strict-CSP fixture. A sticky composer had a panel line over it. Added clipping around controls, batched style reads before writes, and an original mountain thumbnail. Next action is to rerun visual inspection, verify geometry, interaction and cleanup, compare disabled performance, and record the fixture.
+
+## v1.3.1 delivery checkpoint
+
+The 1.3.1 manifest, popup, README, theme registry, worker, Sketchbook settings and renderer files are complete. The original thumbnail is icons/sketchbook.svg. The default Graphite preset keeps the optional image treatment off. Rough enables grayscale and contrast on eligible images. The handwritten face uses system fonts and is limited to headings with available room. Intrinsic-width headings retain their original type. The first Wikipedia run moved a heading and neighbouring button. The revised sample showed zero box changes.
+
+Headless Chromium tested both local fixtures, Wikipedia, GitHub in light and dark modes, the anonymous ChatGPT shell and the Google verification page. The latter two did not provide a conversation or search results. The strict-CSP fixture passed native clicks, input, all four presets, previews, rapid clicks, settings isolation, reduced motion and cleanup. The final 3.2-second motion tests measured 16.9 ms p95 on the fixture and 16.8 ms on the streaming fixture, both unchanged from the disabled runs. The final sample contained zero enabled long tasks. The Cyberpunk regression passed 60/60 displacement responses with peak eight. Its 250 ms maximum frame and existing manual acceptance concerns remain open.
+
+Evidence is in ../cyberpunk-overlay-v1.3.1-evidence, including wikipedia.png, githubLight.png, githubDark.png, stream.png, sketchbook.json and cyberpunk.json. The final subdirectory contains the local fixture, popup screenshots, 3.32-second pencil-interactions.webm and focused fixture timing. JS syntax and git diff --check passed. No commits or pushes.
+
+Next action is physical mouse acceptance on a real conversation and a Google results page, plus review of photo eligibility on sensitive content. Moonless is still unavailable.

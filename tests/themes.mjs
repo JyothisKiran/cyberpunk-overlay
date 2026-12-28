@@ -9,6 +9,7 @@ import {
   waitIdle,
   pause,
   overlayContext,
+  selectCyberpunk,
   evidence,
 } from "./interaction.mjs";
 import assert from "node:assert/strict";
@@ -32,9 +33,10 @@ const screenshot = async (popup, name) => {
 
 async function migration(p) {
   const popup = await ready(p);
+  await selectCyberpunk(popup);
   const { e } = popup;
   assert.equal(await e('document.querySelector("[role=tab][aria-selected=true]").textContent'), "Themes");
-  assert.equal(await e('document.querySelectorAll(".theme-card:disabled").length'), 2);
+  assert.equal(await e('document.querySelectorAll(".theme-card:disabled").length'), 1);
   assert.equal(
     await e('document.querySelector("#tune").hidden && document.querySelector("#preview").hidden'),
     true,
@@ -64,7 +66,7 @@ async function migration(p) {
   assert.equal(migrated.selectedTheme, "cyberpunk");
   assert.deepEqual(migrated.themes.cyberpunk, saved);
   const checked = await e(`(()=>{
-    const invalid = {version:1,selectedTheme:"sketchbook",themes:{cyberpunk:{
+    const invalid = {version:1,selectedTheme:"moonless",themes:{cyberpunk:{
       preferences:{profile:"Custom",duration:10000,interactions:{trail:{speed:-1},ripple:{width:0}}}
     }}};
     const value=overlayThemes.normalize(invalid);
@@ -99,7 +101,7 @@ async function views(p) {
   await p.waitFor(active);
   await p.waitFor(waitIdle);
   assert.equal(await e("chrome.action.getBadgeText({tabId})"), "ON");
-  assert.equal(await e('document.querySelectorAll("button.theme-card:enabled").length'), 1);
+  assert.equal(await e('document.querySelectorAll("button.theme-card:enabled").length'), 2);
   await e('document.querySelector("#themes-tab").focus()');
   await popup.c.send("Input.dispatchKeyEvent", {
     type: "rawKeyDown",

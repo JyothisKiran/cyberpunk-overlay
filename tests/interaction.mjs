@@ -200,9 +200,16 @@ const closePopup = async (p) => {
 const active = () => document.documentElement.getAttribute("data-cyberpunk-dom-overlay") === "active";
 
 const waitIdle = () => !document.querySelector("[data-cp-effect-phase], [data-cp-overlay=interaction]");
+async function selectCyberpunk(popup) {
+  await until(async () => await popup.e('!document.querySelector("#toggle").disabled'));
+  if (await popup.e('typeof themeId !== "undefined" && themeId !== "cyberpunk"')) {
+    await popup.e('document.querySelector("[data-theme=cyberpunk]").click()');
+    await until(async () => await popup.e('themeId === "cyberpunk" && !document.querySelector("#toggle").disabled'));
+  }
+}
 async function enable(p, profile = "Overdrive") {
   const popup = await open(p);
-  await until(async () => await popup.e('!document.querySelector("#toggle").disabled'));
+  await selectCyberpunk(popup);
   await popup.e(
     'document.querySelector("#profiles button:nth-child(' + (profile === "Overdrive" ? 3 : 2) + ')").click()',
   );
@@ -481,7 +488,7 @@ async function capture(p) {
   await Promise.all(writes);
 }
 
-export { browser, server, tab, open, closePopup, until, enable, active, waitIdle, pause, overlayContext, evidence };
+export { browser, server, tab, open, closePopup, until, enable, selectCyberpunk, active, waitIdle, pause, overlayContext, evidence };
 const report = {};
 try {
   if (standalone)

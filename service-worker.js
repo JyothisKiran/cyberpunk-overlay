@@ -1,4 +1,4 @@
-importScripts("settings.js", "themes.js");
+importScripts("settings.js", "sketchbook-settings.js", "themes.js");
 
 const { registry, available, key, normalize, normalizeRecord } = overlayThemes;
 const queue = new Map();
