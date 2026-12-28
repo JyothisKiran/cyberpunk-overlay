@@ -2,6 +2,7 @@ importScripts("settings.js");
 
 const queue = new Map();
 const stylesheet = { files: ["overlay.css"], origin: "USER" };
+const dependencies = ["settings.js", "display.js", "interaction.js"];
 
 function serialize(tabId, operation) {
   const task = (queue.get(tabId) ?? Promise.resolve()).then(operation);
@@ -17,6 +18,16 @@ async function inspect(tabId) {
     func: () => Boolean(globalThis.cyberpunkOverlay),
   });
   return result;
+}
+
+async function prepare(target) {
+  await chrome.scripting.insertCSS({ ...stylesheet, target });
+  try {
+    await chrome.scripting.executeScript({ target, files: dependencies });
+  } catch (error) {
+    await chrome.scripting.removeCSS({ ...stylesheet, target }).catch(() => {});
+    throw error;
+  }
 }
 
 async function badge(tabId, status) {
@@ -54,12 +65,13 @@ async function act(tabId, request) {
       } else {
         const { key, normalize } = cyberpunkSettings;
         const value = normalize((await chrome.storage.local.get(key))[key]);
-        await chrome.scripting.insertCSS({ ...stylesheet, target });
+        await prepare(target);
         try {
           await chrome.scripting.executeScript({
             target, func: preferences => { globalThis.cyberpunkInitialPreferences = preferences; }, args: [value],
           });
-          await chrome.scripting.executeScript({ target, files: ["settings.js", "display.js", "interaction.js", "overlay.js"] });
+          const [entry] = await chrome.scripting.executeScript({ target, files: ["overlay.js"] });
+          if (entry?.result !== true) throw new Error("Overlay initialization failed");
         } catch (error) {
           await chrome.scripting.removeCSS({ ...stylesheet, target }).catch(() => {});
           throw error;
@@ -86,6 +98,14 @@ async function act(tabId, request) {
 }
 
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
+  // A partial injection can only request packaged dependencies for its own document.
+  if (request?.type === "overlay-dependencies" && sender.id === chrome.runtime.id &&
+      Number.isInteger(sender.tab?.id) && sender.frameId === 0 && sender.documentId) {
+    const target = { tabId: sender.tab.id, documentIds: [sender.documentId] };
+    prepare(target).then(
+      () => respond(true), () => respond(false));
+    return true;
+  }
   if (sender.url !== chrome.runtime.getURL("popup.html") || !Number.isInteger(request?.tabId) ||
       !["status", "toggle", "preview"].includes(request.type)) return;
   serialize(request.tabId, () => act(request.tabId, request)).then(respond);

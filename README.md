@@ -1,6 +1,6 @@
 # Cyberpunk DOM Overlay
 
-Cyberpunk DOM Overlay applies a reversible cyberpunk theme to the current webpage. Version 1.2.0 adds a chromatic cursor trail and a radial click ripple to the Digital Display Engine. It runs as a Manifest V3 Chrome extension with vanilla JavaScript and CSS. It needs no build step and requests `activeTab`, `scripting`, and `storage` for local preferences.
+Cyberpunk DOM Overlay applies a reversible cyberpunk theme to the current webpage. Version 1.2.2 combines simultaneous click ripples into a shared displacement field for each visible surface. It runs as a Manifest V3 Chrome extension with vanilla JavaScript and CSS. It needs no build step and requests `activeTab`, `scripting`, and `storage` for local preferences.
 
 ## Install or update
 
@@ -23,8 +23,39 @@ Expand **Interaction effects** under **Effects**. Minimal disables both interact
 
 - **Cursor trail** follows mouse and trackpad movement with a short cyan, magenta, yellow, and violet trace. Intensity sets opacity, length controls the 100–500 ms fade, and colour speed adjusts the cycle. The native pointer stays visible. The trail stops drawing once it fades.
 - **DOM ripple** starts from a primary mouse click. Use the displacement slider for up to 18 px, duration for 600–1,000 ms, wavefront width for 36–84 px, and chromatic fringe for up to 3 px of channel separation. **Preview → DOM ripple** starts a wave at the centre of the viewport. The preview respects the ripple switch and reduced motion.
-- The wave shares one origin, radius, and clock across regions. SVG displacement maps sample the leading crest and a weaker reverse trough in strips. The browser blurs the vector field before applying it to the rendered surface. A transparent canvas draws the trail and a faint fringe between regions.
-- Only one ripple runs at a time. Input, scrolling, dragging, text selection, hidden tabs, forced colours, and reduced motion suppress or interrupt effects. Click actions proceed normally.
+- Each click starts a wave with its own origin, radius and lifetime. Up to 16 waves contribute to the same SVG field. The oldest retires at that limit. At intersections the renderer sums the vectors and limits their magnitude before applying them to the page content. A canvas draws a separate fringe or a short neutral ring when fringe is off.
+- The trail and ripples share one animation loop. The trail uses timestamped pointer samples, including coalesced samples where available, and connects them with quadratic curves. The renderer reuses the canvas and caches geometry for each sequence. During sustained slow frames it updates the displacement field less frequently while continuing to draw the trail and new clicks. Scrolling or resizing ends the current sequence so subsequent clicks use fresh coordinates.
+- Ambient events wait for a break in pointer movement and ripples. Input, scrolling, dragging, text selection, hidden tabs, forced colours, and reduced motion suppress or interrupt effects. Click actions proceed normally.
+
+## Interaction stress test
+
+Use Node.js 22 or later and Chromium for Testing with a fresh, disposable browser profile. In PowerShell, start Chromium from this repository, substituting your executable path. The test uses a local debugging port and strict-CSP fixtures on loopback. Leave the test window visible or use `--headless=new` for a long run.
+
+```powershell
+$profileDir = Join-Path $env:TEMP ("cp-test-" + [guid]::NewGuid())
+& "C:\path\to\chrome.exe" --remote-debugging-port=9351 "--user-data-dir=$profileDir" "--load-extension=$PWD" "--disable-extensions-except=$PWD" about:blank
+```
+
+In a second terminal, set the extension ID from `chrome://extensions` or the service worker URL at `http://127.0.0.1:9351/json/list`. Use the same ID and an output directory outside the repository for each run.
+
+```powershell
+$env:EXTENSION_ID = "your-extension-id"
+$env:OUTPUT = Join-Path $env:TEMP "cp-results"
+$env:RUN = "after"
+node tests/interaction.mjs
+```
+
+The script uses the toolbar popup and trusted Chromium input. It runs 10 seconds of curved motion with 10 clicks at 5 Hz and 20 at 10 Hz, then scrolls. It tests the fixture with ambient effects on and off, Wikipedia and GitHub, and checks profiles, reduced motion and rapid toggles. Set `SITE` to `fixture`, `wikipedia` or `github` to select one site. Set `SITE=fixture` and `CAPTURE=1` for a separate visual recording. An optional `PHOTO` path supplies a local JPEG for the fixture. For a comparison, run the same harness against a separate v1.2.0 installation with `BASELINE=1` and `RUN=baseline`.
+
+The JSON reports frame intervals in milliseconds, counts above 16.75 and 33.3 ms, and long-task durations. `decorative` measures canvas rings. `responses` and `peakDisplacement` count waves contributing to active SVG fields. The two latency measures cover drawing work before presentation. A page with no suitable target can still show a ring.
+
+Run the following checks separately using the same browser and environment. Change `RUN` for each benchmark to preserve earlier results.
+
+- `node tests/stability.mjs` records Chromium timing and trace summaries for the public ChatGPT page, Wikipedia, GitHub and seven configurations of the streaming fixture. Set `SITES=stream` for local testing. Presentation intervals include periods when the page is idle. Click Event Timing entries have a 16 ms reporting threshold.
+- `node tests/visual.mjs` records only the local reference grid, hiding the canvas to check three independently propagating waves. Set `ZOOM=1` to check browser zoom from 80% through 200% at DPR 1 and 2. `node tests/prototype.mjs` compares local SVG and CSS techniques.
+- Set `SOAK=900` and run `node tests/stability.mjs` in a dedicated headless browser for the 15-minute streaming test. It records heap, DOM and listener counts, active resources, cancellations, expirations and cleanup. Close the test browser after the run.
+
+For manual testing, use Overdrive on a long article. Trace slow circles and fast zigzags with a mouse, then repeat with a trackpad at 100% and 150% zoom. Click several blank areas in quick succession and watch for overlapping rings. Scroll mid-wave, drag to select text, type in a field and follow a link. Check that normal page actions work, that the trail fades, and that scrolling or disabling the overlay clears the waves. Repeat with reduced motion enabled and verify that the theme stays active without movement.
 
 ## Theme behavior
 
@@ -43,10 +74,12 @@ Expand **Interaction effects** under **Effects**. Minimal disables both interact
 - Complex image-backed panels, logo wrappers, code samples, and charts can retain lighter original surfaces to keep their content readable. CSS-only state changes, overlapping layers, and custom-drawn widgets can still need site-specific styling.
 - Spatial effects are limited to visible regions. The selector skips large containers, authored filters, video players, and subtrees with positioned descendants that could move under a filter. If no eligible page surface is found or SVG setup fails, the previous canvas renderer supplies text slices. Browser top-layer elements can cover the HUD.
 
-- Ripple coverage depends on visible, eligible elements. The engine skips the document root, large or transformed regions, form controls, video, fixed and sticky targets, and containers with positioned descendants. Blank areas and unselected regions can show the fringe alone. Pages with no eligible regions skip the ripple. The browser can clip displacement at overflow boundaries.
+- Ripple coverage depends on visible, eligible elements. The engine skips the document root, large or transformed regions, form controls, video, fixed and sticky targets, and containers with positioned descendants. Blank areas and pages without eligible regions show the canvas ring alone. The browser can clip displacement at overflow boundaries.
 
 ## Developer preview
 
 Enable the overlay, open DevTools, and choose the Cyberpunk DOM Overlay extension context in the Console. Run `cyberpunkOverlay.preview("combined", 103)` to replay a burst. The seed fixes region and band selection for the same viewport and DOM. Choose `drift`, `tear`, `wave`, `corruption`, or `combined`. Use `canvas` to compare the previous renderer or `ripple` to trigger a centred wave. A false return means the request was suppressed, for example during typing, an existing event, or reduced motion.
 
-The glitch renderer limits each burst to four non-overlapping targets totaling at most 640,000 CSS pixels. The ripple uses up to nine visible regions totaling at most 960,000 CSS pixels. Filters and their animation handles are removed after the event, on interruption, and on disable. The extension renders locally using the browser's existing page paint. It uses no screen capture API.
+The glitch renderer limits each burst to four non-overlapping targets totaling at most 640,000 CSS pixels. The ripple uses up to six regions totaling at most 540,000 CSS pixels, with at most 36 cells per region. Filters and their animation handles are removed after the event, on interruption, and on disable. The extension renders locally using the browser's existing page paint. It uses no screen capture API.
+
+Run `cyberpunkOverlay.debug(true)` in the extension console to start diagnostics, `cyberpunkOverlay.debug()` to read a snapshot and `cyberpunkOverlay.debug(false)` to stop. Counters distinguish eligible clicks, decorative strokes, displacement contributions, cancelled and expired waves, and waves that never reached a field. The snapshot includes the active origins, radii, target geometry, frame timing, quality, invalidations, pointer samples and pool usage. Latency histories retain the most recent 128 samples per type. Diagnostics are off by default.

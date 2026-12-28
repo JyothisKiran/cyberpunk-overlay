@@ -19,15 +19,15 @@ globalThis.createCyberpunkDisplay = function () {
     library = undefined;
   }
 
-  function candidates(local, random, ripple = false) {
+  function candidates(local, random, ripple = false, origin) {
     const chosen = [];
     let pixels = 0;
     function consider(element, hud = false) {
-      if (!element || chosen.length >= (ripple ? 9 : 4) || element.matches("html, body, main, form, input, textarea, select")
+      if (!element || chosen.length >= (ripple ? 6 : 4) || element.matches("html, body, main, form, input, textarea, select")
         || chosen.some(other => other.contains(element) || element.contains(other))) return;
       const r = element.getBoundingClientRect();
       const area = r.width * r.height;
-      if (r.width < 55 || r.height < 12 || area > 470000 || pixels + area > (ripple ? 960000 : 640000) ||
+      if (r.width < 55 || r.height < 12 || area > 470000 || pixels + area > (ripple ? 540000 : 640000) ||
         r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return;
       if (!hud) {
         const css = getComputedStyle(element);
@@ -64,13 +64,35 @@ globalThis.createCyberpunkDisplay = function () {
     }
     if (local) { consider(local); return chosen; }
     if (ripple) {
-      for (const selector of [
-        "header, nav, [role=navigation]", "figure, .card, table, [role=region]",
-        "img, [role=img]", "h1, h2, [data-cp-fx-heading]",
-        "aside, article, [data-cp-surface=raised], [data-cp-surface=panel]", "p, h3, li, a[href]",
-      ]) {
-        const matches = document.querySelectorAll(selector);
-        for (let i = 0; i < Math.min(60, matches.length) && chosen.length < 9; i++) consider(matches[i]);
+      const selector = "figure, img, article, section, .card, table, pre, h1, h2, h3, p, li, [role=region], [data-cp-ink=title], [data-cp-ink=section]";
+      const seen = new Set();
+      function tryTarget(el) {
+        if (!el || seen.has(el)) return;
+        seen.add(el);
+        consider(el);
+      }
+      // Hit-test the viewport, including the current click, instead of scanning
+      // the first messages in a potentially very long conversation.
+      function pickAt(x, y) {
+        const target = document.elementFromPoint(x, y);
+        if (!target || target.closest("input, textarea, select, [contenteditable=true], [role=textbox]")) return;
+        const el = target.closest(selector);
+        tryTarget(el);
+        // A panel may contain a composer or positioned controls. Its visible
+        // heading or text leaf can still be a safe independent surface.
+        if (!chosen.includes(el)) tryTarget(target.closest("span, a, div, button"));
+      }
+      pickAt(origin.x, origin.y);
+      // Sparse application shells often place a single heading between grid
+      // samples. Check a bounded number of headings before filling the budget.
+      for (const tag of ["h1", "h2"]) {
+        const headings = document.getElementsByTagName(tag);
+        for (let i = 0; i < 4 && headings[i]; i++) tryTarget(headings[i]);
+      }
+      for (let y = 1; y < 8 && chosen.length < 6; y += 2) {
+        for (let x = 1; x < 10 && chosen.length < 6; x += 2) {
+          pickAt(innerWidth * x / 10, innerHeight * y / 8);
+        }
       }
       return chosen;
     }
@@ -197,109 +219,153 @@ globalThis.createCyberpunkDisplay = function () {
       return false;
     }
   }
-  // A click owns one world-space wave. Each filter samples the same two lobes
-  // where the circle intersects its element's local horizontal or vertical strips.
-  function ripple(x, y, amplitude, width, fringe) {
-    stop();
-    if (!window.SVGFEDisplacementMapElement) return null;
-    const targets = candidates(null, null, true);
-    if (!targets.length) return null;
-    const regions = targets.map(el => ({ el, rect: el.getBoundingClientRect() }));
-    const defs = createLibrary();
-    for (const region of regions) {
-      const { rect: r } = region;
-      const dx = r.left - x, dy = r.top - y;
-      region.near = Math.hypot(Math.max(dx, -dx - r.width, 0), Math.max(dy, -dy - r.height, 0));
-      region.far = Math.hypot(Math.max(Math.abs(dx), Math.abs(dx + r.width)), Math.max(Math.abs(dy), Math.abs(dy + r.height)));
-      region.id = "cp-display-" + crypto.getRandomValues(new Uint32Array(2)).join("-");
-      const pad = Math.ceil(amplitude + width);
-      const box = { x: -pad, y: -pad, width: r.width + pad * 2, height: r.height + pad * 2 };
-      const filter = svg(defs, "filter", { id: region.id, filterUnits: "userSpaceOnUse", ...box,
-        "color-interpolation-filters": "sRGB" });
-      const inputs = ["neutral"];
-      svg(filter, "feFlood", { ...box, "flood-color": "#808080", result: "neutral" });
-      region.horizontal = r.width > r.height * 2 || (r.height < r.width * 2 &&
-        Math.abs(r.left + r.width / 2 - x) > Math.abs(r.top + r.height / 2 - y));
-      const along = region.horizontal ? r.height : r.width;
-      region.segments = Math.min(20, Math.max(4, Math.ceil(along / 22)));
-      region.tiles = [];
-      for (let i = 0; i < region.segments * 4; i++) {
-        const result = "segment" + i;
-        region.tiles.push(svg(filter, "feFlood", { result, width: 0, height: 0 }));
-        inputs.push(result);
-      }
-      const merge = svg(filter, "feMerge", { ...box, result: "field" });
-      for (const input of inputs) svg(merge, "feMergeNode", { in: input });
-      svg(filter, "feGaussianBlur", { ...box, in: "field", edgeMode: "duplicate", stdDeviation: width * .19, result: "soft" });
-      const displace = result => svg(filter, "feDisplacementMap", { ...box, in: "SourceGraphic", in2: "soft",
-        xChannelSelector: "R", yChannelSelector: "G", scale: 0, result });
-      region.map = displace("crest");
-      if (fringe) {
-        region.red = displace("redShift");
-        const isolate = (input, result, channels) => {
-          const matrix = Array(20).fill(0);
-          for (const channel of channels) matrix[channel * 6] = 1;
-          matrix[18] = 1;
-          svg(filter, "feColorMatrix", { in: input, result, type: "matrix", values: matrix.join(" ") });
-        };
-        isolate("redShift", "red", [0]);
-        isolate("crest", "cyan", [1, 2]);
-        svg(filter, "feBlend", { in: "cyan", in2: "red", mode: "screen" });
+  // Fixed cells are shared by the entire sequence. Only their colours change.
+  // The browser interpolates the field before displacing the actual SourceGraphic.
+  function makeRegion(defs, region, amplitude, width, fringe) {
+    const r = region.rect;
+    const id = "cp-display-" + crypto.getRandomValues(new Uint32Array(2)).join("-");
+    const pad = Math.ceil(amplitude + fringe);
+    const box = { x: -pad, y: -pad, width: r.width + pad * 2, height: r.height + pad * 2 };
+    const filter = svg(defs, "filter", { id, filterUnits: "userSpaceOnUse", ...box,
+      "color-interpolation-filters": "sRGB" });
+    const cols = Math.min(10, Math.max(2, Math.ceil(r.width / width)));
+    const rows = Math.min(Math.max(2, Math.floor(36 / cols)), Math.max(1, Math.ceil(r.height / width)));
+    const w = box.width / cols, h = box.height / rows;
+    const tiles = [];
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const left = x * w - pad, top = y * h - pad;
+        const node = svg(filter, "feFlood", { x: left, y: top, width: w + .5, height: h + .5,
+          result: "cell" + tiles.length, "flood-color": "#808080" });
+        tiles.push({ node, x: r.left + left + w / 2, y: r.top + top + h / 2, colour: 32896 });
       }
     }
-    return (radius, strength) => {
+    const merge = svg(filter, "feMerge", { ...box, result: "field" });
+    for (let i = 0; i < tiles.length; i++) svg(merge, "feMergeNode", { in: "cell" + i });
+    svg(filter, "feGaussianBlur", { ...box, in: "field", edgeMode: "duplicate",
+      stdDeviation: Math.min(width * .38, Math.min(w, h) * .4), result: "soft" });
+    function displace(result, amount) {
+      svg(filter, "feDisplacementMap", { ...box, in: "SourceGraphic", in2: "soft",
+        xChannelSelector: "R", yChannelSelector: "G", scale: amount * 2, result });
+    }
+    displace("crest", amplitude);
+    if (fringe) {
+      displace("redShift", amplitude + fringe);
+      const isolate = (input, result, channels) => {
+        const matrix = Array(20).fill(0);
+        for (const channel of channels) matrix[channel * 6] = 1;
+        matrix[18] = 1;
+        svg(filter, "feColorMatrix", { in: input, result, type: "matrix", values: matrix.join(" ") });
+      };
+      isolate("redShift", "red", [0]);
+      isolate("crest", "cyan", [1, 2]);
+      svg(filter, "feBlend", { in: "cyan", in2: "red", mode: "screen" });
+    }
+    region.filter = filter;
+    region.tiles = tiles;
+    region.reference = 'url("#' + id + '")';
+    region.amplitude = amplitude;
+    region.footprint = Math.hypot(w, h) / 2;
+    region.blend = new Set();
+  }
+
+  function updateField(region, waves) {
+    let visible = false;
+    region.blend.clear();
+    for (const tile of region.tiles) {
+      let vx = 0, vy = 0;
+      for (const wave of waves) {
+        const dx = tile.x - wave.x, dy = tile.y - wave.y;
+        const distance = Math.hypot(dx, dy);
+        // Integrate a crest and reverse trough over the cell footprint.
+        const width = Math.max(wave.width, region.footprint);
+        const offset = (distance - wave.radius) / width;
+        if (offset < -1.65 || offset > .8 || !distance) continue;
+        const crest = Math.max(0, 1 - Math.abs(offset) / .8);
+        const trough = Math.max(0, 1 - Math.abs(offset + .85) / .8);
+        const strength = (crest - trough * .48) * wave.strength * wave.amplitude / region.amplitude;
+        if (Math.abs(strength) < .008) continue;
+        vx += strength * dx / distance;
+        vy += strength * dy / distance;
+        region.blend.add(wave);
+      }
+      // Limit the vector length, preserving its direction at intersections.
+      const scale = 127 / Math.max(1, Math.hypot(vx, vy));
+      const red = Math.round(128 - vx * scale), green = Math.round(128 - vy * scale);
+      const colour = red * 256 + green;
+      if (colour !== 32896) visible = true;
+      if (colour !== tile.colour) {
+        tile.node.setAttribute("flood-color", `rgb(${red} ${green} 128)`);
+        tile.colour = colour;
+      }
+    }
+    if (visible) for (const wave of region.blend) wave.contributing = true;
+    return visible;
+  }
+
+  function ripple(amplitude, width, fringe, origin) {
+    stop();
+    if (!window.SVGFEDisplacementMapElement) return null;
+    const regions = candidates(null, null, true, origin).map(el => ({
+      el, rect: el.getBoundingClientRect(), waves: [],
+    }));
+    if (!regions.length) return null;
+    const defs = createLibrary();
+    const draw = (waves, diagnostics) => {
+      let count = 0;
       for (const region of regions) {
-        if (radius < region.near - width || radius > region.far + width * 2 || !region.el.isConnected) {
-          region.animation?.cancel();
-          region.animation = null;
-          continue;
+        const { rect: r, el, waves: nearby } = region;
+        nearby.length = 0;
+        if (el.isConnected) for (const wave of waves) {
+          const dx = r.left - wave.x, dy = r.top - wave.y;
+          const near = Math.hypot(Math.max(dx, -dx - r.width, 0), Math.max(dy, -dy - r.height, 0));
+          const far = Math.hypot(Math.max(Math.abs(dx), Math.abs(dx + r.width)), Math.max(Math.abs(dy), Math.abs(dy + r.height)));
+          if (wave.radius >= near - wave.width && wave.radius <= far + wave.width * 2) nearby.push(wave);
         }
-        const { rect: r, tiles } = region;
-        const horizontal = region.horizontal;
-        const along = horizontal ? r.height : r.width;
-        const across = horizontal ? r.width : r.height;
-        const center = horizontal ? y - r.top : x - r.left;
-        const origin = horizontal ? x - r.left : y - r.top;
-        const step = along / region.segments;
-        let index = 0;
-        for (let i = 0; i < region.segments; i++) {
-          const delta = (i + .5) * step - center;
-          for (let lobe = 0; lobe < 2; lobe++) {
-            const trailing = lobe === 0;
-            const distance = trailing ? radius - width * .84 : radius;
-            if (Math.abs(delta) >= distance) continue;
-            const chord = Math.sqrt(distance * distance - delta * delta);
-            for (let side = -1; side <= 1; side += 2) {
-              const edge = origin + side * chord;
-              if (edge < -width || edge > across + width) continue;
-              const tile = tiles[index++];
-              const span = Math.min(width * 1.55, width * .68 * distance / Math.max(1, chord));
-              const sign = trailing ? -.48 : 1;
-              const normal = side * chord / distance * sign, tangent = delta / distance * sign;
-              const red = horizontal ? normal : tangent, green = horizontal ? tangent : normal;
-              tile.setAttribute("x", horizontal ? edge - span / 2 : i * step);
-              tile.setAttribute("y", horizontal ? i * step : edge - span / 2);
-              tile.setAttribute("width", horizontal ? span : step + 1);
-              tile.setAttribute("height", horizontal ? step + 1 : span);
-              tile.setAttribute("flood-color", `rgb(${Math.round(128 - red * 127)} ${Math.round(128 - green * 127)} 128)`);
-            }
-          }
-        }
-        for (let i = index; i < region.used; i++) tiles[i].setAttribute("width", 0);
-        region.used = index;
-        region.map.setAttribute("scale", amplitude * 2 * strength);
-        region.red?.setAttribute("scale", (amplitude + fringe) * 2 * strength);
-        if (!index && region.animation) {
+        if (nearby.length && !region.tiles) makeRegion(defs, region, amplitude, width, fringe);
+        const visible = nearby.length && updateField(region, nearby);
+        if (!visible && region.animation) {
           region.animation.cancel();
           region.animation = null;
-        } else if (!region.animation && index) {
-          const filter = 'url("#' + region.id + '")';
-          region.animation = region.el.animate([{ filter }, { filter }], { duration: 1, fill: "both" });
+        } else if (visible && !region.animation) {
+          const filter = region.reference;
+          region.animation = el.animate([{ filter }, { filter }], { duration: 1, fill: "both" });
           region.animation.pause();
           if (!active.includes(region)) active.push(region);
         }
+        if (visible) count++;
       }
+      if (diagnostics) {
+        diagnostics.regions = count;
+        diagnostics.cells = regions.reduce((sum, region) => sum + (region.tiles?.length || 0), 0);
+        diagnostics.targets = regions.map(({ el, rect, animation }) => ({
+          tag: el.localName, x: rect.x, y: rect.y, width: rect.width, height: rect.height, active: !!animation,
+        }));
+      }
+      return count;
     };
+    // Only remeasure surfaces touched by a layout change, before any writes.
+    // Retire obsolete targets without cancelling the other waves or surfaces.
+    draw.refresh = () => {
+      const stale = [];
+      for (const region of regions) {
+        const { el, rect } = region;
+        const current = el.isConnected && el.getBoundingClientRect();
+        if (!current || current.width !== rect.width || current.height !== rect.height ||
+          Math.abs(current.left - rect.left) > .5 || Math.abs(current.top - rect.top) > .5) stale.push(region);
+      }
+      for (const region of stale) {
+        region.animation?.cancel();
+        region.filter?.remove();
+        regions.splice(regions.indexOf(region), 1);
+        const index = active.indexOf(region);
+        if (index >= 0) active.splice(index, 1);
+      }
+      return regions.length;
+    };
+    draw.touches = target => regions.some(({ el }) =>
+      !el.isConnected || el.contains(target) || target.contains(el));
+    return draw;
   }
 
   return {types,start,stop,ripple, level(value){for(const entry of active) entry.update(value);}};

@@ -1,0 +1,8 @@
+body { margin: 0 auto; max-width: 1100px; color: #222; background: #fff; font: 16px/1.5 Arial, sans-serif; }
+header, .card, figure, table { background: #eee; border: 2px solid #999; padding: 16px; }
+nav a { margin-right: 32px; }
+figure { float: right; width: 44%; margin: 16px 0; }
+img { width: 100%; height: 245px; object-fit: cover; }
+.card { width: 36%; margin-top: 110px; }
+table { margin: 18px 0; width: 38%; }
+#details { height: 120vh; }

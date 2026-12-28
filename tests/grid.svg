@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="290">
+<defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+<rect width="32" height="32" fill="#101a2d"/><path d="M0 32V0H32" stroke="#e3efff" stroke-width="4"/>
+</pattern></defs>
+<rect width="760" height="290" fill="url(#grid)"/>
+<path d="M0 145H760M380 0V290" stroke="#ffec00" stroke-width="3"/>
+<text x="35" y="120" font-family="monospace" font-size="32" fill="#fff">REFERENCE GRID · 07</text>
+</svg>

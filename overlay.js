@@ -1,4 +1,25 @@
-(() => {
+(async () => {
+  function dependenciesReady() {
+    return typeof globalThis.cyberpunkSettings?.normalize === "function" &&
+      typeof globalThis.createCyberpunkDisplay === "function" &&
+      typeof globalThis.createCyberpunkInteraction === "function";
+  }
+
+  if (globalThis.cyberpunkOverlay) return true;
+  if (!dependenciesReady()) {
+    try {
+      const loaded = await globalThis.chrome?.runtime?.sendMessage({ type: "overlay-dependencies" });
+      if (!loaded) return false;
+    } catch {
+      // A tab can outlive the extension context when the unpacked build is reloaded.
+      return false;
+    }
+    if (globalThis.cyberpunkOverlay) return true;
+    if (!dependenciesReady()) {
+      console.warn("Cyberpunk Overlay could not load its scripts. Reload the extension and refresh this tab.");
+      return false;
+    }
+  }
   const root = document.documentElement;
   const active = "data-cyberpunk-dom-overlay";
   const originalMarker = root.getAttribute(active);
@@ -14,6 +35,7 @@
   let frame = 0;
   let ready = false;
   let revealed = false;
+  let lastMutation = -Infinity;
 
   const ignored = "head, script, style, link, meta, noscript, template, [data-cp-overlay], [data-cp-effect-part]";
   const media = "img, picture, video, audio, canvas, iframe, object, embed, math, [role='img'], [contenteditable]:not([contenteditable='false'])";
@@ -261,6 +283,11 @@
 
   function collect(records) {
     for (const record of records) {
+      if (record.target.closest?.("[data-cp-overlay], [data-cp-effect-part]")) continue;
+      if (record.type === "childList" && [...record.addedNodes, ...record.removedNodes].every(node =>
+        node.nodeType !== Node.ELEMENT_NODE || node.matches?.(ignored))) continue;
+      lastMutation = performance.now();
+      effects.changed(record.target);
       if (record.type === "attributes") queue(record.target);
       else {
         for (const node of record.addedNodes) queue(node);
@@ -290,12 +317,18 @@
     const result = [];
     // Keep the first pass unstyled. Later work suspends the overlay only during
     // the synchronous reads, then restores it before the next paint.
-    if (ready) root.setAttribute(active, "pending");
+    // A small live update only needs its own original attributes restored.
+    // Switching the document marker would invalidate every themed descendant.
+    const target = stack.length === 1 && stack[0];
+    const local = ready && target && target.isConnected && target.childElementCount === 0 && changes.get(target);
+    if (local) attributes.forEach((name, i) => restoreAttribute(target, name, local.attributes[i]));
+    const suspend = ready && !local && stack.some(element => changes.has(element) && element.isConnected);
+    if (suspend) root.setAttribute(active, "pending");
     try {
       const dark = getComputedStyle(root).colorScheme.startsWith("dark");
       const pageCanvas = dark ? [18, 18, 18, 1] : [255, 255, 255, 1];
       const initial = { original: pageCanvas, themed: pageCanvas };
-      const deadline = performance.now() + 9;
+      const deadline = performance.now() + (ready ? 4 : 9);
       do {
         const element = stack.pop();
         if (element.namespaceURI !== "http://www.w3.org/1999/xhtml" || element.matches(ignored)) continue;
@@ -303,7 +336,7 @@
         const parent = state.get(element.parentElement) ?? initial;
         result.push([element, connected ? inspect(element, parent) : []]);
         for (let child = element.lastElementChild; child; child = child.previousElementSibling) stack.push(child);
-      } while (stack.length && result.length < 800 && (result.length < 100 || performance.now() < deadline));
+      } while (stack.length && result.length < 800 && (result.length < (ready ? 12 : 100) || performance.now() < deadline));
 
       for (const [element, values] of result) apply(element, values);
       // Ignore our inline custom property writes. No page script runs during this batch.
@@ -313,7 +346,7 @@
         ready = true;
         effects.start();
       }
-      if (revealed) root.setAttribute(active, "active");
+      if (suspend && revealed) root.setAttribute(active, "active");
       schedule();
     }
   }
@@ -334,6 +367,7 @@
 
   globalThis.cyberpunkOverlay = {
     preview: effects.preview,
+    debug: effects.debug,
     disable() {
       observer.disconnect();
       cancelAnimationFrame(frame);
@@ -365,6 +399,7 @@
     }
     palette.primary = palette.yellow;
     processBatch();
+    return true;
   } catch (error) {
     globalThis.cyberpunkOverlay.disable();
     throw error;
@@ -462,8 +497,8 @@
       revealTheme();
     }
 
-    function clearMotion() {
-      interactions.stop();
+    function clearMotion(preservePress = false) {
+      if (!preservePress) interactions.stop();
       for (const timer of timers) clearTimeout(timer);
       timers.clear();
       for (const animation of animations) animation.cancel();
@@ -603,6 +638,7 @@
       if (!canMove() || !preferences.ambient) return;
       later(() => {
         if (!canMove()) return;
+        if (interactions.busy || performance.now() - lastMutation < 350) return scheduleAmbient();
         const available = spatial.types.filter(hasSignal);
         if (available.length && burst(null, available[nextType % available.length])) {
           nextType += available.length > 1 ? 1 + Math.floor(Math.random() * (available.length - 1)) : 1;
@@ -622,7 +658,8 @@
     }
 
     function handleHeadingHover(event) {
-      if (!preferences.ambient || !canMove() || event.pointerType !== "mouse" || performance.now() - lastHover < settings.hoverCooldownMs) return;
+      if (!preferences.ambient || !canMove() || interactions.busy || performance.now() - lastMutation < 350 ||
+        event.pointerType !== "mouse" || performance.now() - lastHover < settings.hoverCooldownMs) return;
       const heading = event.target.closest?.("[data-cp-fx-heading]");
       if (!heading || (event.relatedTarget instanceof Node && heading.contains(event.relatedTarget))) return;
       if (burst(heading, "combined")) lastHover = performance.now();
@@ -632,9 +669,10 @@
       if (event.type === "selectionchange" && document.getSelection()?.isCollapsed !== false) return;
       if (event.type === "focusin" && !event.target.closest?.(sensitive)) return;
       lastInput = performance.now();
-      if (event.type !== "pointerdown") interactions.stop();
+      if (event.type === "scroll" || event.type === "resize") interactions.invalidate();
+      else if (event.type !== "pointerdown") interactions.stop();
       if (!animations.size && !screen.hasAttribute(phase)) return;
-      clearMotion();
+      clearMotion(event.type === "pointerdown");
       reveal();
       scheduleAmbient();
     }
@@ -724,6 +762,8 @@
 
     chrome.storage.onChanged.addListener(storageChanged);
     return {
+      debug: interactions.debug,
+      changed: interactions.changed,
       preview(type = "combined", seed = 103) {
         if (!online || !canGlitch()) return false;
         if (type === "ripple") return interactions.preview();
