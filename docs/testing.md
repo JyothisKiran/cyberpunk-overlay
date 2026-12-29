@@ -119,6 +119,12 @@ Store results next to the repository in `../cyberpunk-overlay-vX.Y.Z-evidence/<t
 
 Use a physical mouse and the unpacked extension in a normal browser. Reload the extension and the test page first. Record the browser version, page, preset and result for each section. A section passes only when the owner confirms it.
 
+### Acceptance record
+
+| Date | Task | Checked | Result |
+| --- | --- | --- | --- |
+| 2026-12-29 | SK-001 | Sketchbook in signed-in ChatGPT: text, charts and eight image checks, including image grids, carousels, hover states, full-size viewing, light/dark switching and dynamically loaded images | Passed, accepted by the owner. Browser version not recorded |
+
 ### Every theme
 
 1. Activate the theme on Wikipedia and a GitHub repository. Check headings, navigation, links, photos, code and form fields.
@@ -175,7 +181,7 @@ Use a physical mouse and the unpacked extension in a normal browser. Reload the 
 ### Authenticated ChatGPT (QA-001)
 
 1. In a signed-in conversation, activate each theme and check streaming Markdown, code blocks, tables, images, visualizations and the composer, in light and dark mode.
-2. For Sketchbook (SK-001), start in dark mode with Graphite:
+2. For Sketchbook, start in dark mode with Graphite. These steps passed under SK-001 and are now a regression check. Repeat them after changing `sketchbook.js`, `sketchbook-content.js` or `sketchbook.css`:
    - Turn the overlay on **before** asking for a long code sample, and read the code while it streams.
    - Check inline code, a table, a chart or other visualization.
    - **Images, with Image sketch off:** check an uploaded photo, a generated image, a transparent image and an image gallery or carousel. Open an image full size and close it. Point at an image so its buttons appear. Generate or upload one image while the overlay is on. Each should look the same as with the overlay off.

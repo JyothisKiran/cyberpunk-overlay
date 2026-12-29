@@ -208,3 +208,22 @@ The evidence is in ../cyberpunk-overlay-v1.3.4-evidence/release and the extra li
 ## DOC-001 — Cross-agent repository preparation
 
 Added `AGENTS.md` as the only instruction file (`CLAUDE.md` imports it), the backlog, known issues, roadmap, changelog, architecture, testing, templates and theme documents. No application changes. The owner committed it as 9b39452. All seven local suites passed on headless Chromium 159.0.8154.6 at that point. The interaction fixture showed a 416.6 ms gap with ambient on and 17.1 ms with it off (CY-001). Evidence: `../cyberpunk-overlay-v1.3.4-evidence/handover/`.
+
+## SK-001 — Sketchbook content rendering in ChatGPT
+
+Accepted and closed by the owner on 2026-12-29, after all eight image checks passed in signed-in ChatGPT. The manifest stayed at 1.3.4.
+
+**First fix, `f18742b`.** Sketchbook replaced only the text color or only the background around content it skips. Skipped content now gets its original colors back where paper makes it unreadable. The owner confirmed text and charts, but images were still missing, with grey areas (ChatGPT dark, Graphite, Image sketch off).
+
+**Second fix, `211b048`.** The images were intact, but see-through elements lying on them had received opaque backgrounds. The first fix had added one such case. On the fixture, 25 of 51 layouts lost their picture on a dark page and 19 on a light one. Afterwards all 51 matched the original within 3 of 255 color levels, except three that are partly transparent by design.
+
+**Decisions**
+- Original colors return only where paper makes content unreadable. Image pixels are never read.
+- An overlay on a picture keeps the site's look, including its contents. Sticky bars and separately scrolling content are excluded, or their look would change while scrolling.
+- The paper sits on the root and the body is transparent, so pictures behind the content stay visible.
+- Paper grain is cut out around visible pictures. Hit tests run only at rest, because running them on every scroll frame raised p95 from 17 to 33 ms.
+- Tests wait for rendered frames, because the first page in a new browser can stall for half a second.
+
+**Results.** All regression suites passed on headless Chromium 159.0.8154.6. Scrolling past 300 pictures: 16.8 ms p95 (16.9 before) and 33.4 ms p99 (17.2 before). Streaming into about 9,500 elements: 17.0 ms p95 (16.8 before). ML-004 was found along the way.
+
+**Evidence:** `../cyberpunk-overlay-v1.3.4-evidence/sk-001/`

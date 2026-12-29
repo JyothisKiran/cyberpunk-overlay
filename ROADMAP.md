@@ -9,11 +9,11 @@ Finish manual acceptance of what is already built before adding features.
 - Mugetsu, Moonless Slash and the Moonless theme: ML-003, ML-002, ML-001
 - Sketchbook and Cyberpunk: SK-002, CY-003
 - Settings upgrade: CORE-001
-- Authenticated ChatGPT check for all themes, including the SK-001 fix: QA-001, SK-001
+- Authenticated ChatGPT check for Cyberpunk and Moonless: QA-001. Sketchbook passed under SK-001.
 
 ## Next: stabilization release
 
-1. **SK-001** is fixed locally and ships once confirmed. **ML-004** covers similar problems in Moonless.
+1. **ML-004**, which covers readability problems in Moonless similar to SK-001. The SK-001 fixes are accepted and ready to ship.
 2. **CY-001 and CY-002** together, starting with measurement changes. Neither has a confirmed cause yet.
 3. **CORE-002**, a small manifest text fix that suits any release.
 

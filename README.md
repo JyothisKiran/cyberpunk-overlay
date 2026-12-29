@@ -33,7 +33,7 @@ All motion stops when your system asks for reduced motion.
 
 - Chrome does not allow extensions on its internal pages, the Chrome Web Store and some other restricted pages. The badge shows **!** there.
 - Embedded frames and shadow DOM content keep their original styles.
-- On dark sites, Sketchbook keeps a dark backdrop behind code, charts and transparent images that would be unreadable on paper. This has not yet been confirmed in signed-in ChatGPT conversations.
+- On dark sites, Sketchbook keeps a dark backdrop behind code, charts and transparent images that would be unreadable on paper.
 - Cyberpunk can pause briefly at times, and its ripples respond slowly on some sites.
 
 The full list, with evidence, is in [KNOWN-ISSUES.md](KNOWN-ISSUES.md).

@@ -1,6 +1,6 @@
 # Sketchbook
 
-Paper texture, graphite outlines and pencil interactions. Awaiting confirmation: [SK-001](KNOWN-ISSUES.md#sk-001-sketchbook-content-rendering-in-authenticated-chatgpt). Shared lifecycle and limits: [docs/architecture.md](docs/architecture.md).
+Paper texture, graphite outlines and pencil interactions. Accepted limitations: [KNOWN-ISSUES.md](KNOWN-ISSUES.md#platform-and-design-limitations). Shared lifecycle and limits: [docs/architecture.md](docs/architecture.md).
 
 ## Presets
 

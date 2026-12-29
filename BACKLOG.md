@@ -4,7 +4,7 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 
 **IDs:** `CY` Cyberpunk, `SK` Sketchbook, `ML` Moonless, `CORE` shared runtime, popup and manifest, `QA` cross-theme validation, `DOC` documentation. Use the next free number and never reuse one.
 
-**Statuses:** Planned, In progress, Implemented, Validation pending, Manual acceptance pending, Blocked, Accepted, Deferred. Only the owner can set **Accepted**.
+**Statuses:** Planned, In progress, Implemented, Validation pending, Manual acceptance pending, Blocked, Accepted, Deferred. Only the owner can set **Accepted**. An accepted task with no work left is also marked closed and listed last.
 
 **Priorities:** P1 affects readability or blocks release acceptance. P2 is a visible quality or compatibility problem. P3 is minor.
 
@@ -15,7 +15,6 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 | [ML-003](#ml-003-mugetsu-cinematic-mode-acceptance) | Mugetsu Cinematic Mode acceptance | P1 | Manual acceptance pending |
 | [ML-002](#ml-002-moonless-slash-acceptance) | Moonless Slash acceptance | P1 | Manual acceptance pending |
 | [ML-001](#ml-001-moonless-theme-acceptance) | Moonless theme acceptance | P1 | Manual acceptance pending |
-| [SK-001](#sk-001-sketchbook-content-rendering-in-chatgpt) | Sketchbook content rendering in ChatGPT | P1 | Manual acceptance pending |
 | [QA-001](#qa-001-authenticated-chatgpt-compatibility) | Authenticated ChatGPT compatibility | P1 | Validation pending |
 | [SK-002](#sk-002-sketchbook-acceptance) | Sketchbook acceptance | P2 | Manual acceptance pending |
 | [CY-003](#cy-003-cyberpunk-acceptance) | Cyberpunk acceptance | P2 | Manual acceptance pending |
@@ -27,6 +26,7 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 | [CORE-002](#core-002-outdated-names-in-the-manifest) | Outdated names in the manifest | P3 | Planned |
 | [CORE-003](#core-003-minimum-chrome-version) | Minimum Chrome version | P3 | Planned |
 | [DOC-001](#doc-001-cross-agent-repository-preparation) | Cross-agent repository preparation | P1 | Manual acceptance pending |
+| [SK-001](#sk-001-sketchbook-content-rendering-in-chatgpt) | Sketchbook content rendering in ChatGPT | P1 | Accepted, closed |
 
 ## Moonless
 
@@ -69,16 +69,16 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 - **Scope:** Reproduce, explain and fix invisible or incorrect Markdown, visualizations and images.
 - **Acceptance criteria:** A local fixture reproduces the fault and passes after the fix. Text in code blocks and beside protected content meets 4.5:1. Charts and images stay visible. With image transformation off, pictures match their original pixels. The owner confirms in a signed-in conversation.
 - **Files:** `sketchbook.js`, `sketchbook-content.js`, `sketchbook.css`, `tests/conversation.*`, `tests/images.*`, `tests/image-diagnostic.js`
-- **Dependencies:** The owner's signed-in browser for the last criterion.
-- **Validation:** The owner confirmed text and charts, and reported missing images. The image cause is fixed locally: `tests/images.mjs` fails on `f18742b` and passes now, and all regression suites passed on 2026-12-29. The image check in ChatGPT is pending.
+- **Dependencies:** None.
+- **Validation:** **Accepted by the owner on 2026-12-29 and closed.** All eight image checks passed in signed-in ChatGPT, and text and charts were confirmed earlier. `tests/conversation.mjs`, `tests/images.mjs` and all regression suites passed on the same day. Fixed in `f18742b` and `211b048`. Accepted limitations are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md#platform-and-design-limitations).
 
 ### SK-002: Sketchbook acceptance
 
 - **Scope:** Confirm Sketchbook with a physical mouse on a conversation and a Google results page, and review which photos Image sketch selects.
 - **Acceptance criteria:** Every Sketchbook step in the manual acceptance list passes, and the owner confirms.
 - **Files:** `sketchbook*.js`, `sketchbook.css`
-- **Dependencies:** Do the SK-001 check in the same session.
-- **Validation:** Implemented in v1.3.1. `tests/sketchbook.mjs` passed on both fixtures on 2026-12-29.
+- **Dependencies:** None.
+- **Validation:** Implemented in v1.3.1. `tests/sketchbook.mjs` passed on both fixtures on 2026-12-29. The owner accepted content rendering in ChatGPT under SK-001. The other Sketchbook steps are not confirmed.
 
 ## Cyberpunk
 
@@ -114,7 +114,7 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 - **Acceptance criteria:** Each theme's result is recorded with its preset, color scheme and any defects.
 - **Files:** None unless a defect is found.
 - **Dependencies:** Needs the owner's signed-in browser. Agents must not capture or store conversation content.
-- **Validation:** Incomplete. Automated visits reached an anonymous shell or a verification page.
+- **Validation:** Incomplete. The owner confirmed Sketchbook text, charts and images on 2026-12-29 (SK-001). Cyberpunk and Moonless have not been checked.
 
 ### CORE-001: Settings upgrade acceptance
 

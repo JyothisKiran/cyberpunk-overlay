@@ -1,6 +1,6 @@
 # Known issues
 
-Unresolved defects and limitations as of v1.3.4. Work status and acceptance criteria are in [BACKLOG.md](BACKLOG.md) under the same IDs.
+Defects and limitations as of v1.3.4. Work status and acceptance criteria are in [BACKLOG.md](BACKLOG.md) under the same IDs.
 
 Each defect separates what has been **confirmed** by a measurement or report from what is only **suspected**. Move a cause to confirmed only with evidence.
 
@@ -48,39 +48,6 @@ All 30 clicks in each run produced a response. The decorative ring appears withi
 
 **Evidence:** `../cyberpunk-overlay-v1.2.2-evidence/rechecked.json`, `../cyberpunk-overlay-v1.3.0-evidence/current.json`
 
-### SK-001: Sketchbook content rendering in authenticated ChatGPT
-
-**Status:** Two causes confirmed and fixed on local fixtures. The text and chart fix passed the owner's check. The image fix awaits a new check.
-
-**Reported**
-1. Markdown, visualizations and images became invisible or rendered incorrectly. Fixed for text and charts in `f18742b`.
-2. After that fix, the owner still saw no images: ChatGPT in dark mode, Graphite, image transformation off. The image areas looked grey.
-
-**Cause 1, confirmed: half of a color pair was replaced.** Around content it leaves alone, Sketchbook changed only the text color or only the background. Restoring the missing color restored contrast.
-
-**Cause 2, confirmed locally: something over the image became opaque.** The images themselves were intact. Of 17 inspected style properties, only `background-color` and `background-image` differed from the original page. Undoing one theme mark on the covering element brought the picture back in every case but one, where the page body itself was the cover.
-- Transparent click layers, tints, gradients, captions and toolbars over a picture received a paper surface (grey-beige).
-- An empty masked layer was filled with graphite (dark grey).
-- Transparent, unloaded or canvas layers over a picture received a dark backdrop. **`f18742b` introduced this one.**
-- A background that combined a gradient with a picture lost the picture.
-- Pictures with a negative z-index disappeared behind the opaque page body or panel.
-- Pictures using a `screen` blend washed out, because paper lay behind them.
-
-On the affected version, 25 of 51 cases lost their picture on a dark page and 19 on a light one. With the fix, all 51 match the original within 3 of 255 color levels, except three that are partly transparent by design.
-
-**Not known:** which of these ChatGPT uses, because its signed-in pages were not accessible. If images are still missing there, run the [image diagnostic](docs/testing.md#image-diagnostic).
-
-**Fix:** See [SKETCHBOOK.md](SKETCHBOOK.md#protected-content). It has no ChatGPT-specific rules.
-
-**Remaining limits**
-- On dark sites, transparent images keep a dark backdrop, because their pixels are not read. A logo that would also suit paper gets one too.
-- Fading or partly transparent pictures blend into paper instead of the site's own color.
-- While scrolling, grain can briefly show on a picture or be missing beside one. It settles within about 0.2 seconds.
-- Pictures taller than 90% of the window keep the old behavior for text over them.
-- A site that switches its scheme on a wrapper instead of `<html>` or `<body>` is not detected until the overlay is turned off and on.
-
-**Evidence:** `../cyberpunk-overlay-v1.3.4-evidence/sk-001/` (`images-before/` and `images-after/` for cause 2)
-
 ### ML-004: Moonless content that becomes hard to read
 
 **Status:** Confirmed on the local fixture. Not fixed. Found while testing SK-001.
@@ -93,12 +60,30 @@ On the affected version, 25 of 51 cases lost their picture on a dark page and 19
 
 **Evidence:** `../cyberpunk-overlay-v1.3.4-evidence/sk-001/other-themes/`
 
+## Closed defects
+
+### SK-001: Sketchbook content rendering in authenticated ChatGPT
+
+**Status:** Accepted and closed by the owner on 2026-12-29. Fixed in `f18742b` (text and charts) and `211b048` (images).
+
+**Confirmed in ChatGPT by the owner:** text, code and charts are readable. All eight image checks passed, including image grids, carousels, hover states, full-size viewing, light/dark switching and dynamically loaded images. No remaining image failures were reported.
+
+**Cause 1: half of a color pair was replaced.** Around content it leaves alone, Sketchbook changed only the text color or only the background.
+
+**Cause 2: something over the image became opaque.** The images themselves were intact. See-through elements lying on a picture received an opaque background: click layers, tints, gradients, captions, toolbars, masked layers and second images. `f18742b` had added a dark backdrop to transparent or unloaded layers, which made this worse. Three related cases lost pictures too: a background combining a gradient with a picture, a negative z-index, and a `screen` blend. Which of these ChatGPT uses was never established.
+
+**Fix:** See [SKETCHBOOK.md](SKETCHBOOK.md#protected-content). It has no ChatGPT-specific rules. `tests/conversation.mjs` and `tests/images.mjs` guard against a return.
+
+**Accepted limitations:** Listed under [Sketchbook](#platform-and-design-limitations) below.
+
+**Evidence:** `../cyberpunk-overlay-v1.3.4-evidence/sk-001/`
+
 ## Not yet validated
 
 These are gaps in testing, not known defects.
 
 - Manual acceptance is pending for all three themes, Moonless Slash and Mugetsu Cinematic Mode (CY-003, SK-002, ML-001, ML-002, ML-003).
-- No theme has been validated in an authenticated ChatGPT conversation (QA-001). Automated visits reached an anonymous shell or a verification page.
+- Cyberpunk and Moonless have not been checked in an authenticated ChatGPT conversation (QA-001). Sketchbook has, under SK-001. Automated visits reached only an anonymous shell or a verification page.
 - Automated tests ran only on Chromium 159 for Windows (QA-002). Code uses recent features such as typed CSS `attr()` and `Uint8Array.toBase64`, but the manifest sets no minimum Chrome version (CORE-003).
 - Timings come from short samples of `requestAnimationFrame` intervals with synthetic input. They do not measure physical mouse latency, GPU presentation or long-term performance.
 
@@ -118,6 +103,12 @@ These are gaps in testing, not known defects.
 
 **Sketchbook**
 - Handwritten headings depend on installed fonts and available space. Inline, technical and multilingual headings keep their original type.
+- On dark sites, transparent images keep a dark backdrop, because their pixels are not read. A logo that would also suit paper gets one too.
+- Fading or partly transparent pictures blend into paper instead of the site's own color.
+- While scrolling, paper grain can briefly show on a picture or be missing beside one. It settles within about 0.2 seconds.
+- Pages with many pictures can drop an occasional frame while scrolling. With 300 pictures, the slowest 1% of frames took 33.4 ms, up from 17.2 ms before `211b048`. The p95 stayed at about 17 ms.
+- Light text over a background picture taller than 90% of the window can turn dark.
+- A site that switches its color scheme on a wrapper instead of `<html>` or `<body>` is not detected until the overlay is turned off and on.
 
 **Moonless**
 - Slash and Mugetsu move at most 12 eligible regions. Interactive, oversized, fixed, sticky, scrolling, filtered or transformed elements are skipped, so some pages show the full blade with little movement.
