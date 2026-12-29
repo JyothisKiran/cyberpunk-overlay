@@ -169,7 +169,8 @@ function buildControls() {
   for (const controls of [profileButtons, effectControls, interactionControls, optionControls, previewButtons]) {
     controls.clear();
   }
-  for (const name of ["profiles", "effects", "interaction-controls", "timing", "previews"]) el(name).replaceChildren();
+  for (const name of ["profiles", "effects", "interaction-controls", "signature-controls", "timing", "previews"]) el(name).replaceChildren();
+  el("signature").hidden = !model.interactions.slash;
   el("profiles-label").textContent = registry[themeId].name + " · Effect preset";
   el("timing-group").hidden = !Object.keys(model.options).length;
   el("interactions").open = themeId !== "cyberpunk";
@@ -224,7 +225,7 @@ function buildControls() {
       group.append(row);
       sliders.push([field, input, output, unit]);
     }
-    el("interaction-controls").append(group);
+    el(name === "slash" ? "signature-controls" : "interaction-controls").append(group);
     interactionControls.set(name, { check, sliders });
   }
 

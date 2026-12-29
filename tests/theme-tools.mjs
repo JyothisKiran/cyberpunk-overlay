@@ -130,4 +130,4 @@ async function capture(p, name = "pencil") {
   await writeFile(join(folder, "frames.json"), JSON.stringify(frames));
   console.log("Recorded", frames.length, "local fixture frames");
 }
-export { click, snapshot, ready, isolated, move, press, exercise, capture };
+export { click, snapshot, ready, isolated, move, press, exercise, capture, timing };

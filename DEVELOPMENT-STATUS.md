@@ -118,3 +118,55 @@ Frame intervals in milliseconds, disabled then enabled, during 3.2 seconds of po
 Evidence is in ../cyberpunk-overlay-v1.3.2-evidence/final including moonless.json, PNGs, ink-frames and ink-interactions.webm. The verified recording contains 185 frames over 3.08 seconds. The persistence folder holds matching before and after settings records from a browser restart. The regression folder holds shared lifecycle, Sketchbook and Cyberpunk results. Cyberpunk recorded 60/60 genuine responses, peak eight and displacement p95 of 78.4 and 79.9 ms with ambient on and off. Syntax checks and git diff --check passed. No commits or pushes.
 
 SK-001 remains unconfirmed. CY-001 and CY-002 remain deferred. The anonymous ChatGPT request returned a verification page. Authenticated conversations and physical mouse acceptance remain pending. Next action is to follow the README manual acceptance steps in a signed-in conversation and on Wikipedia. For v1.3.3, implement the separate slash controller against session.longPress and validate charge, cancellation and recovery before enabling the dormant hook.
+
+## v1.3.3 — Fracture prototype
+
+Started at clean ffe87f6. Added tests/fracture.html and tests/fracture.css with fixed navigation, controls, nested scrolling, a grid and a photograph slot served by tests/interaction.mjs. Used the NASA Apollo 17 Blue Marble photograph from https://science.nasa.gov/resource/the-blue-marble/ as the local PHOTO input. The external evidence directory is ../cyberpunk-overlay-v1.3.3-evidence.
+
+tests/fracture-prototype.mjs compared a static panel, CSS translation, a two-color SVG displacement field and paired clipped feOffset primitives in moonless-fracture.js. The final headless Chromium 159 sample measured 16.8 ms frame p95 for each over 70 frames. CSS translation moves a panel as one unit. A local SVG filter with two offsets produces a clean cut without a displacement texture. A synthetic canvas test moved source markers 120, 527, 539 and 947 to 100, 507, 559 and 967. OffscreenCanvas ignored the document filter URL, so the test uses a document canvas with generated pixels. See proto/prototype.json. No page captures.
+
+Next action is to measure the original Moonless renderer on the fixture, then integrate the existing longPress hook and implement the procedural charge, slash and recovery.
+
+## v1.3.3 — Hold contract and artwork
+
+The tests/slash.mjs baseline against 1.3.2 is in baseline/slash.json. Ordinary input and the 1.02-second hold both measured 16.9 ms p95. Native click event delay p95 was 0.7 ms for 14 short clicks. The original hold produced one native click.
+
+runtime.js now accepts an optional eligibility predicate and a duration read at press time. moonless-settings.js adds bounded slash controls to the existing interaction model and preserves saved fields. moonless-slash.js defines the shared timeline and procedural artwork for converging tendrils, fissure, blade, irregular void and outward debris. Next action is to connect the controller, select bounded regions and verify recovery.
+
+## v1.3.3 — Gesture and fracture integration
+
+Connected moonless-slash.js through themes.js, moonless.js and moonless-input.js. A successful hold consumes only the decorative click mark. The native event still runs. The controller gates concurrent holds, fades early cancellations and shares the timeline with preview. moonless-fracture.js samples visible surfaces once at activation, selects up to 12 disjoint regions within a pixel budget and attaches temporary SVG filters with a constructed stylesheet. moonless.css reduces competing smoke and brushwork. Recovery removes filters, attributes and the temporary stylesheet. Next action is to finish the popup and run live coverage, cancellation and cleanup tests.
+
+## v1.3.3 — Popup and first live test
+
+popup.html, popup.js and popup.css now expose the collapsible Signature slash controls and the tenth Moonless preview. The manifest and popup show 1.3.3. tests/moonless.mjs expects the new control and preview counts. The first tests/slash.mjs run in trial/slash.json applied opposing 19 px offsets to three regions spanning x=600, including the photograph, grid and paragraph. The held pointer triggered exactly once. All tested geometry and stylesheet counts returned to baseline. Frame p95 was 16.8 ms during the hold.
+
+Next action is to inspect synthetic artwork from tests/slash-art.mjs and run gesture cancellation, edge, zoom, settings, lifecycle and public-page checks.
+
+## v1.3.3 — Expanded validation
+
+Added tests/slash-art.mjs for standalone artwork. The production timeline and SVG offsets draw a generated scene using the NASA fixture photo. The uncharged and recovered images match exactly. The first capture exposed residual drawing at zero progress, fixed by skipping the zero-progress paint. Strengthened the beam and ink edges, and increased the bounded sample grid to 60 points. The first expanded run confirmed 20 px offsets in both directions. The streaming application changed its own article heights while appending text, so static geometry assertions now run on the fixed fixture. The resize test now waits for motion to resume after toggling reduced motion. Negative tabindex containers allow non-interactive descendants to participate.
+
+Next action is to finish the final gesture and public page rerun, verify zoom and settings, regenerate the synthetic recording and complete the regression checks.
+
+## v1.3.3 — Public coverage and acceptance
+
+README.md now documents the new gesture, controls, coverage limits, testing and acceptance steps. tests/moonless.mjs can skip page captures with NO_CAPTURE=1. The expanded run in final/slash.json measured opposing 20 px offsets on the Wikipedia heading and a text region at x=516 and on two streaming articles at x=711. The anonymous ChatGPT request returned a verification page. GitHub's first view had no eligible text point and a later load timed out. The test now scrolls to the repository README. The fixed fixture passed restoration and the held-pointer check. Test input needed a delay after reduced motion changed and a native double click fallback for text selection.
+
+Next action is to finish the current fixture and GitHub rerun, encode the updated synthetic artwork and run the existing regressions with page capture disabled.
+
+## v1.3.3 — Lifecycle checks
+
+The verified/slash.json run passed early cancellation, drag, selection, Escape, scroll, reduced motion, resize, native button clicks and typing. It tested the left and right edges, 80%, 100% and 150% browser zoom, the six saved sliders, an old Custom profile, preview, switching to Sketchbook during charge and fracture, and deactivation during each animation stage. Ordinary clicks measured 0.7 ms p95 event delay, matching the 1.3.2 baseline. A GitHub wrapper with tabindex=0 excluded its entire README. Narrowed the focusable element exclusion to the target itself and the filtered region's descendants while retaining role and control exclusions. Added original attribute restoration. Next action is to finish the release rerun and document results.
+
+## v1.3.3 — Delivery
+
+The release candidate is ready for manual acceptance. The final changes in runtime.js and moonless-slash.js allow native focus on a pressed heading or its wrapper while still cancelling focus transfers to controls. The public test now lets scroll and hover settle before pressing. tests/slash.mjs verifies tab hiding and navigation. The artwork and prototype runners close their loopback connections when finished.
+
+The final headless Chromium 159.0.8154.6 evidence is in ../cyberpunk-overlay-v1.3.3-evidence. The baseline/slash.json 1.3.2 sample measured 16.9 ms p95 for ordinary input and the hold. final-checks/slash.json measured 17.0 ms for both on 1.3.3, with maxima of 17.1 ms and no long tasks. The 14 native short clicks had 0.7 ms p95 event delay in both builds. The single hold click measured 0.8 ms before and 1.3 ms after. These are short requestAnimationFrame and event dispatch samples, not physical input or GPU presentation measurements.
+
+The strict-CSP fixture applied paired 20 px offsets to the heading, grid article and photo figure across x=600. The streaming fixture applied two article filters at x=711. The public/slash.json rerun verified the GitHub README heading at x=437 and Wikipedia heading and text at x=516. The synthetic marker test independently measured movement of 20 px in both directions. GitHub coverage was limited to a heading at the tested position. The release/slash.json anonymous ChatGPT check reached a verification page. Final local tests passed repeated holds, early release, drag, selection, reduced motion, resize, 80%, 100% and 150% browser zoom, switching, tab hiding, navigation and deactivation in every stage. The shared lifecycle and Moonless regression tests passed. Syntax and git diff --check passed.
+
+The release directory contains seven procedural PNG stages and slash.webm, verified at 150 frames over 2.5 seconds. Initial and recovered images have matching SHA-256 hashes. The artwork uses a synthetic canvas scene and the local NASA photo, without webpage screenshots. No Git commits, pushes or resets.
+
+SK-001 remains unconfirmed. CY-001 and CY-002 are deferred. Chrome-family compatibility beyond the tested Chromium build, authenticated ChatGPT, physical mouse use and manual acceptance remain open. Next action is to reload the unpacked extension and perform the README manual acceptance steps with a physical mouse, including a wide photo and a signed-in streaming conversation.

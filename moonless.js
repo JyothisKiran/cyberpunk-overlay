@@ -2,14 +2,23 @@
   if (globalThis.domOverlay) return globalThis.domOverlay.id === "moonless";
   const graphics = globalThis.moonlessGraphics;
   const createInput = globalThis.createMoonlessInput;
+  const createSlash = globalThis.createMoonlessSlash;
+  const fracture = globalThis.moonlessFracture;
   delete globalThis.moonlessGraphics;
   delete globalThis.createMoonlessInput;
+  delete globalThis.createMoonlessSlash;
+  delete globalThis.moonlessFracture;
+  delete globalThis.moonlessSlashArt;
 
   return globalThis.overlayRuntime.mount("moonless", (session, initial) => {
     const root = document.documentElement;
     const marker = root.getAttribute("data-ml");
     const { listen, restoreAttribute } = session;
-    const input = createInput(session, graphics);
+    const slash = createSlash(session, graphics, fracture, active => {
+      root.toggleAttribute("data-ml-slashing", active);
+      if (active) clearPreview();
+    });
+    const input = createInput(session, graphics, slash);
     const tracked = new Map(), visible = new Set(), seeds = new WeakMap();
     const pending = new Set(), stack = [], smoke = [];
     const attributes = ["data-ml-ink", "data-ml-surface", "data-ml-source", "data-ml-backdrop", "data-ml-photo", "data-ml-logo"];
@@ -286,6 +295,7 @@
     }
 
     function play(kind) {
+      if (kind === "slash") return slash.preview();
       if (kind === "trail" || kind === "dispersion") return input.preview(kind);
       if ((!effects[kind] && kind !== "imageMode") || !session.canMove()) return false;
       clearPreview();
@@ -319,6 +329,7 @@
         [name, setting.enabled ? setting.intensity / 100 : 0]));
       root.setAttribute("data-ml", preferences.profile);
       input.configure(value.interactions, effects);
+      slash.configure(value.interactions.slash, effects);
       session.clearMotion();
       clearPreview();
       ambience();
@@ -343,13 +354,13 @@
           graphics.resize(sheet, innerWidth, innerHeight);
           requestPaint();
         });
-        session.onAvailability(() => { input.stop(); clearPreview(); ambience(); requestPaint(); });
+        session.onAvailability(() => { slash.stop(); input.stop(); clearPreview(); ambience(); requestPaint(); });
         update(initial);
         queue(document.body);
       },
       update,
       preview: play,
-      debug: () => ({ ...input.debug(), profile: preferences.profile, smoke: smoke.length, visible: visible.size, tracked: tracked.size }),
+      debug: () => ({ ...input.debug(), slash: slash.debug(), profile: preferences.profile, smoke: smoke.length, visible: visible.size, tracked: tracked.size }),
       disable() {
         mutations.disconnect();
         resize.disconnect();
@@ -357,6 +368,7 @@
         cancelAnimationFrame(paint);
         cancelAnimationFrame(batch);
         input.stop();
+        slash.stop();
         clearPreview();
         sheet?.remove();
         for (const node of smoke) node.remove();

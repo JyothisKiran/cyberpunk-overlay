@@ -1,6 +1,6 @@
 # DOM Overlay
 
-DOM Overlay applies a reversible visual theme to the current tab. Version 1.3.2 adds **Moonless** alongside **Sketchbook** and **Cyberpunk**. The Manifest V3 Chrome extension uses vanilla JavaScript and CSS, needs no build step, and requests `activeTab`, `scripting`, and `storage`.
+DOM Overlay applies a reversible visual theme to the current tab. Version 1.3.3 adds **Moonless Slash** to Moonless alongside **Sketchbook** and **Cyberpunk**. The Manifest V3 Chrome extension uses vanilla JavaScript and CSS, needs no build step, and requests `activeTab`, `scripting`, and `storage`.
 
 ## Install or update
 
@@ -32,9 +32,21 @@ DOM Overlay applies a reversible visual theme to the current tab. Version 1.3.2 
 
 `moonless.js` batches DOM classification, tracks visible surfaces and restores original attributes when disabled. `moonless.css` colors text, panels and controls while preserving the contrast context of protected code and graphics. `moonless-graphics.js` draws seeded brushwork on a viewport canvas and animates two small smoke layers. `moonless-input.js` uses a separate canvas only during interaction. It interpolates up to 72 pointer samples and draws up to 12 simultaneous ink dispersions. The native cursor and page geometry stay in place. Reduced motion pauses smoke, trails, clicks and previews.
 
-The v1.3.3 Moonless Slash is reserved behind the shared hold lifecycle. The 1.3.2 settings keep its hook disabled.
+### Moonless Slash
+
+Hold the primary mouse button on a plain paragraph, photo or empty margin. Abyss charges for 850 ms, opens a 46 px void with up to 20 px recoil per side and recovers in about 2.16 seconds from the initial press. A short release fades the charge and preserves the ordinary click. A continuous hold fires once. Release and wait for recovery before starting again. **Preview → Moonless Slash** runs the same sequence at the viewport center.
+
+**Customize → Signature slash** controls the long-click switch, hold duration (500–1500 ms), spiritual energy (0–100%), slash intensity (10–100%), displacement per side (12–30 px), void width (25–70 px) and recovery speed (65–160%). Silent disables the slash. Awakened raises energy and displacement. Existing Custom profiles retain their settings and receive Abyss defaults for the new fields.
+
+The shared hold lifecycle cancels a charge on movement, selection, drag, scrolling, Escape, focus loss or early release. Links, controls, editors and media controls are excluded. Reduced motion disables the sequence. Hiding the tab, switching themes, resizing or disabling the overlay removes active effects.
+
+`moonless-slash.js` draws the procedural charge, blade, void and debris on one reusable canvas. `moonless-fracture.js` samples visible elements once at release and selects up to 12 disjoint regions with a combined area limit of 1.7 million CSS pixels or 1.3 viewports, whichever is smaller. Two clipped SVG offsets move the rendered halves of each selected region about the same viewport X. A temporary stylesheet applies the filters and is removed during recovery. The extension uses local SourceGraphic without capturing the page.
+
+Coverage depends on the page. The renderer skips interactive and oversized regions, fixed or sticky targets, scroll containers and elements with existing filters or transforms. Nested content may qualify separately. A region entirely on one side recoils as a unit. The blade and void span the viewport even when no eligible region crosses the cut.
 
 ### Manual acceptance
+
+For the slash, use a wide photo or grid and hold near its center. Check that recognizable details on both sides move apart, the void opens and the image returns to its original alignment. Try a short release, drag, Escape and a second hold after recovery. Check that a button or editor still behaves normally. Switch themes during recovery and repeat with reduced motion enabled.
 
 1. Enable Abyss on Wikipedia and a GitHub repository. Check headings, navigation, links, photos and form fields. Switch between Silent and Awakened, then adjust an effect and reopen the popup to check Custom.
 2. Move the mouse slowly and quickly, click several times in one spot and scroll a nested panel. Check that the trail follows the pointer, each click disperses independently and the page stays steady. Enable reduced motion and confirm that only the static styling remains.
@@ -83,6 +95,8 @@ The JSON reports frame intervals in milliseconds, counts above 16.75 and 33.3 ms
 Run the following checks separately using the same browser and environment. Change `RUN` for each benchmark to preserve earlier results.
 
 - `node tests/themes.mjs` checks migration, keyboard navigation, popup screenshots, reduced motion, long-press cancellation and theme replacement. It uses a disposable test profile and a temporary test-only renderer. The migration test seeds demo preferences, so use a fresh profile.
+- `node tests/fracture-prototype.mjs` compares translation, a displacement field and paired SVG offsets. It measures marker movement using synthetic pixels. `node tests/slash.mjs` validates real gesture timing, filter coverage, zoom, settings and cleanup. Use `SITES=fracture,stream` for loopback. The full run also checks Wikipedia, GitHub and anonymous ChatGPT access.
+- `node tests/slash-art.mjs` renders seven stages and 150 animation frames from a standalone canvas scene. Set `PHOTO` to a local JPEG such as [NASA’s Blue Marble](https://science.nasa.gov/resource/the-blue-marble/). These tests use generated artwork and numerical DOM checks without page screenshots. Set `NO_CAPTURE=1` for the older Moonless regression script to skip page captures.
 - `node tests/moonless.mjs` checks contrast, protected content, image modes, previews, interactions, settings isolation, tab activation and cleanup. It records fixture timings, PNGs and timestamped JPEG frames in `OUTPUT`. Set `SITES=fixture,stream` for loopback only. The full run includes public Wikipedia, GitHub in both color schemes and an anonymous ChatGPT access check. A verification page is recorded as blocked. Use a disposable profile.
 - `node tests/sketchbook.mjs` compares disabled and enabled frame timing on the local fixtures, checks presets and switching, and records the pencil effects on the local fixture. Set `SITES=fixture,stream` to restrict testing to loopback. The browser can also test public Wikipedia, GitHub, ChatGPT and Google pages. Use a disposable profile. The test saves local fixture and public-page screenshots outside the extension when `OUTPUT` is set.
 - `node tests/stability.mjs` records Chromium timing and trace summaries for the public ChatGPT page, Wikipedia, GitHub and seven configurations of the streaming fixture. Set `SITES=stream` for local testing. Presentation intervals include periods when the page is idle. Click Event Timing entries have a 16 ms reporting threshold.

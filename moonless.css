@@ -75,6 +75,10 @@
     }
     & > [data-ml-layer="smoke"][data-side="right"] { inset: 0 0 auto auto !important; }
     & > [data-ml-layer="ink"] { z-index: 2147483646 !important; }
+    & > [data-ml-layer="slash"] { z-index: 2147483647 !important; }
+    & > [data-ml-layer="filters"] { width: 0 !important; height: 0 !important; }
+    &[data-ml-slashing] > [data-ml-layer="smoke"] { visibility: hidden !important; }
+    &[data-ml-slashing] > [data-ml-layer="brush"] { opacity: .2 !important; }
     & > [data-ml-layer="preview"] {
       inset: auto 20px 20px auto !important;
       width: min(280px, 80vw) !important;

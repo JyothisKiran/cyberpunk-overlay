@@ -11,6 +11,14 @@
   const interactions = {
     trail: { label: "Ink trail", controls: { intensity: ["Flow", 0, 100, "%"] } },
     dispersion: { label: "Ink click", controls: { intensity: ["Spread", 0, 100, "%"] } },
+    slash: { label: "Long-click slash", controls: {
+      duration: ["Hold duration", 500, 1500, " ms"],
+      energy: ["Spiritual energy", 0, 100, "%"],
+      intensity: ["Slash intensity", 10, 100, "%"],
+      displacement: ["Fracture displacement", 12, 30, " px"],
+      width: ["Void width", 25, 70, " px"],
+      recovery: ["Recovery speed", 65, 160, "%"],
+    } },
   };
   const choices = {
     imageMode: ["Image treatment", { original: "Original", grayscale: "Grayscale", contrast: "High-contrast monochrome" }],
@@ -26,14 +34,24 @@
     ["crimson", "crimson", "Crimson accents"], ["violet", "violet", "Violet accents"],
     ["imageMode", "imageMode", "Image treatment"],
     ["trail", "trail", "Ink trail"], ["dispersion", "dispersion", "Ink dispersion"],
+    ["slash", "slash", "Moonless Slash"],
   ];
+
+  const slash = {
+    enabled: true, duration: 850, energy: 62, intensity: 72, displacement: 20, width: 46, recovery: 100,
+  };
 
   function preset(profile) {
     const values = profiles[profile];
     const group = entries => Object.fromEntries(Object.keys(entries).map(name => [name, {
       enabled: values[name] > 0, intensity: values[name] || 50,
     }]));
-    return { profile, effects: group(effects), interactions: group(interactions), imageMode: "original" };
+    const controls = group(interactions);
+    controls.slash = { ...slash, enabled: profile !== "Silent" };
+    if (profile === "Awakened") {
+      Object.assign(controls.slash, { energy: 95, intensity: 100, displacement: 29, width: 66 });
+    }
+    return { profile, effects: group(effects), interactions: controls, imageMode: "original" };
   }
 
   function normalize(value) {
@@ -46,14 +64,14 @@
       for (const [name, setting] of Object.entries(result[group])) {
         const saved = value[group]?.[name];
         if (typeof saved?.enabled === "boolean") setting.enabled = saved.enabled;
-        if (Number.isFinite(saved?.intensity)) setting.intensity = Math.min(100, Math.max(0, Math.round(saved.intensity)));
+        const fields = group === "effects" ? { intensity: ["", 0, 100] } : interactions[name].controls;
+        for (const [field, [, min, max]] of Object.entries(fields)) {
+          if (Number.isFinite(saved?.[field])) setting[field] = Math.min(max, Math.max(min, Math.round(saved[field])));
+        }
       }
     }
     return result;
   }
 
-  // Reserved for the v1.3.3 renderer. The hold contract stays outside the
-  // public controls and stored preferences while no slash renderer exists.
-  const slash = { enabled: false, duration: 650, tolerance: 6 };
-  globalThis.moonlessSettings = { defaultProfile, effects, interactions, choices, profiles, previews, options: {}, preset, normalize, slash };
+  globalThis.moonlessSettings = { defaultProfile, effects, interactions, choices, profiles, previews, options: {}, preset, normalize };
 })();

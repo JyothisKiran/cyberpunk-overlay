@@ -111,6 +111,7 @@ summary { padding: 7px 0; cursor: pointer; color: var(--pink); font-weight: 660;
 .interaction-group .option:has([type=checkbox]) { color: var(--cyan); font-weight: 650; }
 .interaction-group .option:has([type=range]) { padding-left: 25px; min-height: 29px; }
 #preview[data-theme="cyberpunk"] .preview-grid button:last-child { grid-column: 1 / -1; }
+#preview[data-theme="moonless"] .preview-grid button:last-child { grid-column: 1 / -1; }
 #preview { padding: 12px 0 4px; }
 #preview p { color: var(--muted); margin-bottom: 10px; }
 .preview-grid { grid-template-columns: 1fr 1fr; }

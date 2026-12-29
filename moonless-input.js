@@ -1,4 +1,4 @@
-globalThis.createMoonlessInput = function (session, graphics) {
+globalThis.createMoonlessInput = function (session, graphics, slash) {
   const { canMove, listen } = session;
   const sensitive = "input, textarea, select, iframe, video, audio, [contenteditable]:not([contenteditable=false]), [role=textbox], [role=combobox], [role=slider], [role=spinbutton]";
   const samples = Array.from({ length: 72 }, () => ({}));
@@ -170,20 +170,12 @@ globalThis.createMoonlessInput = function (session, graphics) {
   listen(document, "click", event => {
     const start = origin;
     origin = undefined;
-    if (!start || !event.isTrusted || event.button !== 0 || !event.detail || !allowed(event.target)) return;
+    if (!start || slash.consumed() || !event.isTrusted || event.button !== 0 || !event.detail || !allowed(event.target)) return;
     if (Math.hypot(start.x - event.clientX, start.y - event.clientY) <= 5) scatter(event.clientX, event.clientY);
   }, true);
   for (const event of ["scroll", "keydown", "pointercancel", "dragstart"]) listen(document, event, stop, true);
   listen(window, "resize", stop);
 
-  // An optional future renderer can subscribe to the shared hold lifecycle.
-  // No listeners, charge animation or click suppression are installed today.
-  const slash = globalThis.moonlessSettings.slash;
-  if (slash.enabled && typeof globalThis.createMoonlessSlash === "function") {
-    const controller = globalThis.createMoonlessSlash(session, graphics);
-    session.longPress({ duration: slash.duration, tolerance: slash.tolerance,
-      onCharge: controller.charge, onActivate: controller.activate, onCancel: controller.cancel });
-  }
   return {
     configure(value, strengths) { stop(); settings = value; effects = strengths; },
     stop,

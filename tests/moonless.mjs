@@ -76,7 +76,7 @@ async function interactions(p, result) {
   assert.ok(peak >= 2 && peak <= 12);
   result.pointer = { maxError, responses: 10, peak };
   await p.waitFor(() => !document.querySelector("[data-ml-layer=ink]"));
-  await capture(p, "ink");
+  if (!process.env.NO_CAPTURE) await capture(p, "ink");
 }
 
 async function controls(p, result) {
@@ -85,7 +85,7 @@ async function controls(p, result) {
   await snapshot(popup.c, "themes");
   await click(popup, "#tune-tab");
   await snapshot(popup.c, "customize");
-  assert.equal(await popup.e('document.querySelectorAll("#tune input").length'), 16);
+  assert.equal(await popup.e('document.querySelectorAll("#tune input").length'), 23);
   await click(popup, "#profiles button:first-child");
   await waitProfile(p, "Silent");
   await move(p, 360, 180);
@@ -93,10 +93,10 @@ async function controls(p, result) {
   await press(p, 410, 180);
   await pause(100);
   assert.equal(await p.evaluate(() => document.querySelectorAll("[data-ml-layer]").length), 1);
-  await snapshot(p, "silent");
+  if (!process.env.NO_CAPTURE) await snapshot(p, "silent");
   await click(popup, "#profiles button:nth-child(3)");
   await waitProfile(p, "Awakened");
-  await snapshot(p, "awakened");
+  if (!process.env.NO_CAPTURE) await snapshot(p, "awakened");
   for (const mode of ["grayscale", "contrast", "original"]) {
     await popup.e(`(()=>{const select=el("imageMode");select.value="${mode}";select.dispatchEvent(new Event("change"))})()`);
     await until(async () => (await config(popup)).moonless.preferences.imageMode === mode);
@@ -104,7 +104,7 @@ async function controls(p, result) {
       const filter = getComputedStyle(document.querySelector("img")).filter;
       return mode === "original" ? filter === "none" : filter.includes(mode);
     }, mode);
-    if (mode !== "original") await snapshot(p, mode);
+    if (!process.env.NO_CAPTURE && mode !== "original") await snapshot(p, mode);
   }
   await popup.e('(()=>{const slider=el("brush-strength");slider.value=27;slider.dispatchEvent(new Event("input"))})()');
   await click(popup, "#smoke");
@@ -123,13 +123,13 @@ async function controls(p, result) {
   await click(reopened, "#preview-tab");
   await snapshot(reopened.c, "preview");
   const count = await reopened.e('document.querySelectorAll("#previews button:enabled").length');
-  assert.equal(count, 9);
+  assert.equal(count, 10);
   for (let i = 1; i <= count; i++) {
     await click(reopened, "#previews button:nth-child(" + i + ")");
     await until(() => reopened.e('!busy && el("notice").textContent.includes("Preview sent")'));
-    await p.waitFor(layer => document.querySelector("[data-ml-layer=" + layer + "]"), i <= 7 ? "preview" : "ink");
+    await p.waitFor(layer => document.querySelector("[data-ml-layer=" + layer + "]"), i <= 7 ? "preview" : i === 10 ? "slash" : "ink");
     if (i === 7) await p.waitFor(() => document.querySelector("[data-ml-layer=preview][data-ml-photo=original]"));
-    if (i === 5 || i === 6) await snapshot(p, i === 5 ? "crimson" : "violet");
+    if (!process.env.NO_CAPTURE && (i === 5 || i === 6)) await snapshot(p, i === 5 ? "crimson" : "violet");
   }
   await motion(p, "reduce");
   await p.waitFor(() => document.querySelectorAll("[data-ml-layer]").length === 1);
@@ -220,7 +220,7 @@ async function run(name, url, scheme) {
     }));
     const after = await p.evaluate(geometry);
     result.changedBoxes = before.filter((box,i) => JSON.stringify(box) !== JSON.stringify(after[i])).length;
-    if (name !== "chatgpt" && !result.state.blocked) await snapshot(p, name);
+    if (!process.env.NO_CAPTURE && name !== "chatgpt" && !result.state.blocked) await snapshot(p, name);
     if (fixture) {
       if (name === "stream") {
         await p.evaluate(() => document.querySelector("main").scrollTop = document.querySelector("main").scrollHeight);

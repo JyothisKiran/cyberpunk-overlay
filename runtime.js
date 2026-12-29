@@ -46,7 +46,7 @@
       animations.clear();
     }
 
-    function longPress({ duration = 550, tolerance = 6, onCharge, onActivate, onCancel }) {
+    function longPress({ duration = 550, tolerance = 6, eligible, allowTargetFocus = false, onCharge, onActivate, onCancel }) {
       let held;
       let frame = 0;
       const allowed = () =>
@@ -62,7 +62,7 @@
       }
       function tick(now) {
         if (!held || !allowed()) return cancel();
-        const progress = Math.min(1, Math.max(0, (now - held.start) / duration));
+        const progress = Math.min(1, Math.max(0, (now - held.start) / held.duration));
         onCharge?.(progress, held);
         if (!held) return;
         if (progress === 1) {
@@ -75,7 +75,10 @@
       function press(event) {
         cancel();
         if (!event.isPrimary || event.button !== 0 || !allowed() || event.target.closest?.(sensitive)) return;
-        held = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, start: performance.now() };
+        if (eligible && !eligible(event)) return;
+        held = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, start: performance.now(),
+          target: event.target,
+          duration: typeof duration === "function" ? duration() : duration };
         frame = requestAnimationFrame(tick);
       }
       function move(event) {
@@ -96,10 +99,14 @@
         "contextmenu",
         "scroll",
         "keydown",
-        "focusin",
       ]) {
         listen(document, type, cancel, true);
       }
+      listen(document, "focusin", event => {
+        // A native press can focus a heading or its scrollable wrapper.
+        if (allowTargetFocus && held && event.target.contains(held.target) && allowed()) return;
+        cancel();
+      }, true);
       listen(document, "selectionchange", () => {
         if (document.getSelection()?.isCollapsed === false) cancel();
       });

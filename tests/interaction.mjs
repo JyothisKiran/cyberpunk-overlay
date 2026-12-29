@@ -13,6 +13,8 @@ const photo = process.env.PHOTO
     );
 const assets = new Map();
 for (const [name, type] of [
+  ["fracture.html", "text/html"],
+  ["fracture.css", "text/css"],
   ["stream.html", "text/html"],
   ["stream.css", "text/css"],
   ["grid.svg", "image/svg+xml"],
