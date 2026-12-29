@@ -37,10 +37,17 @@
     moonless: {
       id: "moonless",
       name: "Moonless",
-      description: "Monochrome ink, drifting smoke and a vertical slash.",
+      description: "Abyssal black, white brushwork and drifting spiritual smoke.",
       preview: "moonless",
-      palette: { background: "#101113", primary: "#f7f6ef", accent: "#a3a5aa" },
+      palette: { background: "#030303", shadow: "#121214", ash: "#343438", primary: "#F5F5F5",
+        crimson: "#721B35", violet: "#35203F" },
       typography: "serif",
+      model: globalThis.moonlessSettings,
+      renderer: {
+        styles: ["moonless.css"],
+        scripts: ["moonless-settings.js", "moonless-graphics.js", "moonless-input.js"],
+        entry: "moonless.js",
+      },
     },
   };
 

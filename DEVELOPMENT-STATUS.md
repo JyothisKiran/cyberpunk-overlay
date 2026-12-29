@@ -84,3 +84,37 @@ Headless Chromium tested both local fixtures, Wikipedia, GitHub in light and dar
 Evidence is in ../cyberpunk-overlay-v1.3.1-evidence, including wikipedia.png, githubLight.png, githubDark.png, stream.png, sketchbook.json and cyberpunk.json. The final subdirectory contains the local fixture, popup screenshots, 3.32-second pencil-interactions.webm and focused fixture timing. JS syntax and git diff --check passed. No commits or pushes.
 
 Next action is physical mouse acceptance on a real conversation and a Google results page, plus review of photo eligibility on sensitive content. Moonless is still unavailable.
+
+## v1.3.2 — Deferred issues before Moonless implementation
+
+- SK-001. Sketchbook may cause Markdown content, embedded visualizations and images to become invisible or render incorrectly in authenticated ChatGPT conversations. The root cause is unconfirmed.
+- CY-001. Cyberpunk has occasional rendering stalls and interaction lag.
+- CY-002. Cyberpunk genuine DOM ripple latency exceeds performance targets on some websites.
+
+Both investigations are deferred. The tree is clean at 313421a. Preserve both engines and their preferences. Next action is to implement Moonless through the shared registry and session, with an inactive slash integration point for v1.3.3.
+
+## v1.3.2 — Recovery
+
+Recovered nine modified files and six new files, with no staged changes or AGENTS.md. The registry, worker, popup and manifest already enable Moonless. The new moonless*.js modules, moonless.css and icons/moonless.svg supply the renderer, settings, brushwork and thumbnail. The shared session owns motion and the inactive hold hook. The seven original PNGs in ../cyberpunk-overlay-v1.3.2-evidence show the popup, fixtures, Wikipedia and GitHub. The Wikipedia wordmark has low contrast. No Moonless recording or timings were present. Syntax, git diff --check and tests/themes.mjs passed in disposable headless Chromium.
+
+Next action is to preserve protected content contrast, finish the previews and interaction controls, then run Moonless-specific validation and capture evidence.
+
+## v1.3.2 — Renderer and interaction validation
+
+Updated moonless.js and moonless.css to preserve original colors around protected content and improve the Wikipedia wordmark. Updated moonless-input.js for accent strength and pointer diagnostics. Added accent and procedural image previews in moonless-settings.js and moonless-graphics.js. The bounded brush layer redraws on layout or scroll, the two small smoke layers use Web Animations and the input canvas runs only during active marks. No page displacement is used.
+
+Added tests/moonless.mjs and shared the existing recording and timing helpers with tests/sketchbook.mjs through tests/theme-tools.mjs. The first run in ../cyberpunk-overlay-v1.3.2-evidence/trial passed four presets, eight previews, three image modes, isolated settings, tab activation, cleanup and reduced motion. Pointer error was zero at 24 sampled positions, with ten consecutive click origins. Both local fixtures measured 16.9 ms p95 off and on. Public Wikipedia and GitHub loaded. ChatGPT returned a verification page, so authenticated testing remains open.
+
+Next action is to finish the nine-preview rerun with dynamic chart protection and nested scrolling, encode the recording, run regression checks and update README.
+
+## v1.3.2 — Delivery
+
+Manifest and popup show 1.3.2. README.md covers the three themes, Moonless options, manual acceptance and test commands. The release files are manifest.json, themes.js, service-worker.js, popup.html, popup.js, popup.css, icons/moonless.svg, moonless.css and the four Moonless JavaScript modules. Validation changes are in tests/themes.mjs, tests/moonless.mjs, tests/theme-tools.mjs and tests/sketchbook.mjs.
+
+The final headless Chromium run passed all four presets, nine previews, three image modes, native form input, rapid clicks, reduced motion, theme switching, independent tabs and cleanup. Both strict-CSP fixtures passed. The streaming fixture exercised nested scrolling, new Markdown, syntax colors and a dynamically inserted chart. Sampled text contrast ranged from 7.25 to 18.92. The sampled layout boxes stayed in place on both fixtures, Wikipedia and GitHub in light and dark modes. The local image sample uses the fixture landscape. Image classification remains heuristic.
+
+Frame intervals in milliseconds, disabled then enabled, during 3.2 seconds of pointer movement and 18 clicks plus scrolling and recovery. The interaction fixture measured p95 16.9 and 16.9, with maxima 500 and 17.2. The streaming fixture measured p95 17.0 and 17.0, with maxima 17.5 and 17.4. No long tasks were reported in these samples. The disabled fixture had one frame above 50 ms. The short headless samples measure requestAnimationFrame intervals and cannot establish physical mouse latency or long-term performance.
+
+Evidence is in ../cyberpunk-overlay-v1.3.2-evidence/final including moonless.json, PNGs, ink-frames and ink-interactions.webm. The verified recording contains 185 frames over 3.08 seconds. The persistence folder holds matching before and after settings records from a browser restart. The regression folder holds shared lifecycle, Sketchbook and Cyberpunk results. Cyberpunk recorded 60/60 genuine responses, peak eight and displacement p95 of 78.4 and 79.9 ms with ambient on and off. Syntax checks and git diff --check passed. No commits or pushes.
+
+SK-001 remains unconfirmed. CY-001 and CY-002 remain deferred. The anonymous ChatGPT request returned a verification page. Authenticated conversations and physical mouse acceptance remain pending. Next action is to follow the README manual acceptance steps in a signed-in conversation and on Wikipedia. For v1.3.3, implement the separate slash controller against session.longPress and validate charge, cancellation and recovery before enabling the dormant hook.

@@ -1,6 +1,6 @@
 # DOM Overlay
 
-DOM Overlay applies a reversible visual theme to the current tab. Version 1.3.1 adds **Sketchbook** alongside **Cyberpunk**. **Moonless** remains a preview card for a future release. The Manifest V3 Chrome extension uses vanilla JavaScript and CSS, needs no build step, and requests `activeTab`, `scripting`, and `storage`.
+DOM Overlay applies a reversible visual theme to the current tab. Version 1.3.2 adds **Moonless** alongside **Sketchbook** and **Cyberpunk**. The Manifest V3 Chrome extension uses vanilla JavaScript and CSS, needs no build step, and requests `activeTab`, `scripting`, and `storage`.
 
 ## Install or update
 
@@ -11,10 +11,10 @@ DOM Overlay applies a reversible visual theme to the current tab. Version 1.3.1 
 
 ## Use and test
 
-1. Open the toolbar popup on **Themes** and choose **Sketchbook** or **Cyberpunk**. The extension remembers the choice. Use **Overlay on current tab** to activate it. The badge and popup reflect the current document. Open a second tab to try a separate toggle and reload a page to confirm activation resets.
+1. Open the toolbar popup on **Themes** and choose **Moonless**, **Sketchbook** or **Cyberpunk**. The extension remembers the choice. Use **Overlay on current tab** to activate it. The badge and popup reflect the current document. Open a second tab to try a separate toggle and reload a page to confirm activation resets.
 2. Open **Customize** to choose a preset and adjust the selected theme. Editing a setting selects **Custom**. Cyberpunk provides **Minimal**, **Balanced**, and **Overdrive**, with ambient and activation settings under **Timing & display**.
 3. Open **Preview** with the overlay on to play an effect on the page. Effects use your current settings. Reduced motion, hidden tabs, text selection, and ongoing animations can pause previews.
-4. Use **Restore defaults** in Customize to reset the selected theme. Sketchbook returns to Graphite and Cyberpunk to Overdrive. Each reset clears only that theme's saved Custom profile. Settings persist across restarts and apply to tabs using that theme. Selecting an available theme replaces an active overlay in the current tab and leaves an inactive tab off.
+4. Use **Restore defaults** in Customize to reset the selected theme. Moonless returns to Abyss, Sketchbook to Graphite and Cyberpunk to Overdrive. Each reset clears only that theme's saved Custom profile. Settings persist across restarts and apply to tabs using that theme. Selecting an available theme replaces an active overlay in the current tab and leaves an inactive tab off.
 5. Press **Alt+Shift+Y** to toggle without opening the popup. Select **Edit shortcut** to reassign the command in Chrome. Chrome and system shortcuts can take precedence.
 
 ## Theme architecture and settings
@@ -23,6 +23,22 @@ DOM Overlay applies a reversible visual theme to the current tab. Version 1.3.1 
 - `service-worker.js` serializes actions per tab, checks the current document ID, and injects the selected theme's resources. It removes the previous renderer and stylesheet before activation. A full page navigation resets activation.
 - `runtime.js` owns the session's input listeners, motion preferences, animation handles, timers and live settings subscription. Renderers supply `start`, `update`, `preview` and `disable`. Cyberpunk keeps its own DOM restoration, display and interaction algorithms. The optional `session.longPress` tracks a single hold, reports charge progress and cancels on early release, movement, scrolling, selection, focus changes or disposal. It leaves browser actions intact.
 - `chrome.storage.local` stores `overlayConfig` with `version: 1`, `selectedTheme` and a `themes` map. Each theme has its own `preferences` and `customPreferences`. On first use the worker imports the legacy keys into `themes.cyberpunk`, validates fields with the existing model and keeps the old values as a backup. Later writes update the selected theme's record. Activation state is document-local.
+
+## Moonless
+
+**Silent** uses black and white with fine brushwork and static edges. **Abyss** is the default with ash surfaces, ink borders, drifting smoke and restrained crimson and violet accents. **Awakened** strengthens the brushwork, energy and pointer effects. Each preset starts with original images.
+
+**Customize** adjusts ink texture, border roughness, energy, both accent colors, smoke, trail flow and click spread independently. **Image treatment** offers Original, Grayscale and High-contrast monochrome. The filters target eligible photos using dimensions, file type and surrounding markup. Classification is heuristic. Check diagrams and other sensitive images before applying a filter. The Image treatment preview uses a locally drawn landscape.
+
+`moonless.js` batches DOM classification, tracks visible surfaces and restores original attributes when disabled. `moonless.css` colors text, panels and controls while preserving the contrast context of protected code and graphics. `moonless-graphics.js` draws seeded brushwork on a viewport canvas and animates two small smoke layers. `moonless-input.js` uses a separate canvas only during interaction. It interpolates up to 72 pointer samples and draws up to 12 simultaneous ink dispersions. The native cursor and page geometry stay in place. Reduced motion pauses smoke, trails, clicks and previews.
+
+The v1.3.3 Moonless Slash is reserved behind the shared hold lifecycle. The 1.3.2 settings keep its hook disabled.
+
+### Manual acceptance
+
+1. Enable Abyss on Wikipedia and a GitHub repository. Check headings, navigation, links, photos and form fields. Switch between Silent and Awakened, then adjust an effect and reopen the popup to check Custom.
+2. Move the mouse slowly and quickly, click several times in one spot and scroll a nested panel. Check that the trail follows the pointer, each click disperses independently and the page stays steady. Enable reduced motion and confirm that only the static styling remains.
+3. In an authenticated ChatGPT conversation, check streaming Markdown, code, images, embedded visualizations and the composer. Try each image mode and compare against Original. Switch themes and disable the overlay. Check the second tab independently.
 
 ## Sketchbook
 
@@ -67,6 +83,7 @@ The JSON reports frame intervals in milliseconds, counts above 16.75 and 33.3 ms
 Run the following checks separately using the same browser and environment. Change `RUN` for each benchmark to preserve earlier results.
 
 - `node tests/themes.mjs` checks migration, keyboard navigation, popup screenshots, reduced motion, long-press cancellation and theme replacement. It uses a disposable test profile and a temporary test-only renderer. The migration test seeds demo preferences, so use a fresh profile.
+- `node tests/moonless.mjs` checks contrast, protected content, image modes, previews, interactions, settings isolation, tab activation and cleanup. It records fixture timings, PNGs and timestamped JPEG frames in `OUTPUT`. Set `SITES=fixture,stream` for loopback only. The full run includes public Wikipedia, GitHub in both color schemes and an anonymous ChatGPT access check. A verification page is recorded as blocked. Use a disposable profile.
 - `node tests/sketchbook.mjs` compares disabled and enabled frame timing on the local fixtures, checks presets and switching, and records the pencil effects on the local fixture. Set `SITES=fixture,stream` to restrict testing to loopback. The browser can also test public Wikipedia, GitHub, ChatGPT and Google pages. Use a disposable profile. The test saves local fixture and public-page screenshots outside the extension when `OUTPUT` is set.
 - `node tests/stability.mjs` records Chromium timing and trace summaries for the public ChatGPT page, Wikipedia, GitHub and seven configurations of the streaming fixture. Set `SITES=stream` for local testing. Presentation intervals include periods when the page is idle. Click Event Timing entries have a 16 ms reporting threshold.
 - `node tests/visual.mjs` records only the local reference grid, hiding the canvas to check three independently propagating waves. Set `ZOOM=1` to check browser zoom from 80% through 200% at DPR 1 and 2. `node tests/prototype.mjs` compares local SVG and CSS techniques.
@@ -86,6 +103,9 @@ For manual testing, use Overdrive on a long article. Trace slow circles and fast
 
 ## Known limitations
 
+- **SK-001 — Sketchbook.** Markdown content, embedded visualizations and images may become invisible or render incorrectly in authenticated ChatGPT conversations. The root cause is unconfirmed. Investigation is deferred.
+- **CY-001 — Cyberpunk.** Occasional rendering stalls and interaction lag remain unresolved. Investigation is deferred.
+- **CY-002 — Cyberpunk.** Genuine DOM ripple latency exceeds performance targets on some websites. Investigation is deferred.
 - **Cyberpunk v1.2.2 manual acceptance remains open.** The earlier headed tests missed the 20 ms frame p95 target on Wikipedia and the streaming fixture. Genuine displacement latency exceeded 33.3 ms p95 on the anonymous ChatGPT page and GitHub. Long frame gaps remain unexplained. The v1.3.0 architecture change leaves these performance concerns open. Test with a physical mouse in an authenticated, streaming ChatGPT conversation and on Wikipedia, watching text and panel edges during successive clicks, scrolling and zoom changes. See [DEVELOPMENT-STATUS.md](DEVELOPMENT-STATUS.md) for the measurements.
 - Chrome blocks injection on internal browser pages, the Chrome Web Store, and other restricted pages. The action shows an unavailable indicator when Chrome rejects the toggle.
 - The theme is scoped to the current document's light DOM. Embedded frames and shadow DOM interiors retain their own styles. A full reload or navigation resets the theme.

@@ -36,7 +36,7 @@ async function migration(p) {
   await selectCyberpunk(popup);
   const { e } = popup;
   assert.equal(await e('document.querySelector("[role=tab][aria-selected=true]").textContent'), "Themes");
-  assert.equal(await e('document.querySelectorAll(".theme-card:disabled").length'), 1);
+  assert.equal(await e('document.querySelectorAll(".theme-card:disabled").length'), 0);
   assert.equal(
     await e('document.querySelector("#tune").hidden && document.querySelector("#preview").hidden'),
     true,
@@ -66,7 +66,7 @@ async function migration(p) {
   assert.equal(migrated.selectedTheme, "cyberpunk");
   assert.deepEqual(migrated.themes.cyberpunk, saved);
   const checked = await e(`(()=>{
-    const invalid = {version:1,selectedTheme:"moonless",themes:{cyberpunk:{
+    const invalid = {version:1,selectedTheme:"unknown",themes:{cyberpunk:{
       preferences:{profile:"Custom",duration:10000,interactions:{trail:{speed:-1},ripple:{width:0}}}
     }}};
     const value=overlayThemes.normalize(invalid);
@@ -75,7 +75,7 @@ async function migration(p) {
   })()`);
   assert.deepEqual(checked, ["cyberpunk", 420, 20, 36]);
   assert.equal(
-    await e('chrome.runtime.sendMessage({type:"select",tabId,themeId:"moonless"}).then(v=>v.error)'),
+    await e('chrome.runtime.sendMessage({type:"select",tabId,themeId:"unknown"}).then(v=>v.error)'),
     true,
   );
   await click(popup, ".theme-card");
@@ -101,7 +101,7 @@ async function views(p) {
   await p.waitFor(active);
   await p.waitFor(waitIdle);
   assert.equal(await e("chrome.action.getBadgeText({tabId})"), "ON");
-  assert.equal(await e('document.querySelectorAll("button.theme-card:enabled").length'), 2);
+  assert.equal(await e('document.querySelectorAll("button.theme-card:enabled").length'), 3);
   await e('document.querySelector("#themes-tab").focus()');
   await popup.c.send("Input.dispatchKeyEvent", {
     type: "rawKeyDown",

@@ -91,9 +91,9 @@ button:hover:enabled { border-color: #8d99b9; background-color: #262c3b; }
 }
 .cyberpunk::after { width: 41px; height: 3px; background: #fff57e; right: 6px; bottom: 19px; }
 .sketchbook { background: #f3ebdd url("icons/sketchbook.svg") center / cover; }
-.moonless { background: radial-gradient(ellipse at 30% 66%,#555963,transparent 57%), #0e1014; }
-.moonless::before { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #ebe9e3; top: 16px; left: 24px; box-shadow: 0 0 10px #edf1f455; }
-.moonless::after { width: 5px; height: 94px; left: 46px; top: -10px; transform: rotate(19deg); background: #fbfaf4; clip-path: polygon(50% 0,100% 44%,0 100%,20% 37%); box-shadow: 0 0 9px white; }
+.moonless { background: #030303 url("icons/moonless.svg") center / cover; }
+.option.choice { grid-template-columns: 1fr auto; padding: 6px 0; }
+.choice select { font: inherit; color: inherit; background: #1c202b; border: 1px solid #535969; border-radius: 5px; padding: 5px; }
 .effect, .option {
   display: grid; align-items: center; gap: 7px;
   min-height: 32px; border-bottom: 1px solid var(--line);

@@ -65,7 +65,8 @@ function render() {
     output.value = intensity + "%";
   }
   for (const [name, { input, output }] of optionControls) {
-    if (!output) input.checked = preferences[name];
+    if (input.tagName === "SELECT") input.value = preferences[name];
+    else if (!output) input.checked = preferences[name];
     else {
       input.value = preferences[name];
       output.value = name === "frequency" ? preferences[name] + "%" : preferences[name] + " ms";
@@ -171,7 +172,7 @@ function buildControls() {
   for (const name of ["profiles", "effects", "interaction-controls", "timing", "previews"]) el(name).replaceChildren();
   el("profiles-label").textContent = registry[themeId].name + " · Effect preset";
   el("timing-group").hidden = !Object.keys(model.options).length;
-  el("interactions").open = themeId === "sketchbook";
+  el("interactions").open = themeId !== "cyberpunk";
   el("preview").dataset.theme = themeId;
   el("preview-description").textContent = "Preview " + registry[themeId].name + " effects on the current tab.";
 
@@ -194,6 +195,16 @@ function buildControls() {
     row.append(check, text, range, output);
     el("effects").append(row);
     effectControls.set(name, { check, range, output });
+  }
+
+  for (const [name, [label, choices]] of Object.entries(model.choices ?? {})) {
+    const row = make("div", { className: "option choice" });
+    const input = make("select", { id: name });
+    for (const [value, textContent] of Object.entries(choices)) input.append(make("option", { value, textContent }));
+    input.addEventListener("change", () => change(value => { value[name] = input.value; }));
+    row.append(make("label", { htmlFor: name, textContent: label }), input);
+    el("effects").append(row);
+    optionControls.set(name, { input });
   }
 
   for (const [name, {label, controls}] of Object.entries(model.interactions)) {
