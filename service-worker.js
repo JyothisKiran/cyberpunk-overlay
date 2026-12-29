@@ -134,6 +134,14 @@ async function act(tabId, request) {
 }
 
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
+  // Read only the packaged title. The page's CSP and network stay out of the image path.
+  if (request?.type === "mugetsu-title" && sender.id === chrome.runtime.id && sender.frameId === 0) {
+    fetch(chrome.runtime.getURL("assets/moonless/mugetsu-text.png"))
+      .then(response => response.ok ? response.arrayBuffer() : null)
+      .then(bytes => respond(bytes ? new Uint8Array(bytes).toBase64() : null))
+      .catch(() => respond(null));
+    return true;
+  }
   // A partial injection can only request packaged dependencies for its own document.
   if (request?.type === "overlay-dependencies" && sender.id === chrome.runtime.id &&
       Number.isInteger(sender.tab?.id) && sender.frameId === 0 && sender.documentId) {

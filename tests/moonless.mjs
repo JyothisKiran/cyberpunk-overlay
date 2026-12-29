@@ -85,7 +85,7 @@ async function controls(p, result) {
   await snapshot(popup.c, "themes");
   await click(popup, "#tune-tab");
   await snapshot(popup.c, "customize");
-  assert.equal(await popup.e('document.querySelectorAll("#tune input").length'), 23);
+  assert.equal(await popup.e('document.querySelectorAll("#tune input:not([hidden] input)").length'), 24);
   await click(popup, "#profiles button:first-child");
   await waitProfile(p, "Silent");
   await move(p, 360, 180);

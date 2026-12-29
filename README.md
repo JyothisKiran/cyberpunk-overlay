@@ -1,6 +1,6 @@
 # DOM Overlay
 
-DOM Overlay applies a reversible visual theme to the current tab. Version 1.3.3 adds **Moonless Slash** to Moonless alongside **Sketchbook** and **Cyberpunk**. The Manifest V3 Chrome extension uses vanilla JavaScript and CSS, needs no build step, and requests `activeTab`, `scripting`, and `storage`.
+DOM Overlay applies a reversible visual theme to the current tab. Version 1.3.4 adds optional **Mugetsu Cinematic Mode** to Moonless alongside **Sketchbook** and **Cyberpunk**. The Manifest V3 Chrome extension uses vanilla JavaScript and CSS, needs no build step, and requests `activeTab`, `scripting`, and `storage`.
 
 ## Install or update
 
@@ -43,6 +43,12 @@ The shared hold lifecycle cancels a charge on movement, selection, drag, scrolli
 `moonless-slash.js` draws the procedural charge, blade, void and debris on one reusable canvas. `moonless-fracture.js` samples visible elements once at release and selects up to 12 disjoint regions with a combined area limit of 1.7 million CSS pixels or 1.3 viewports, whichever is smaller. Two clipped SVG offsets move the rendered halves of each selected region about the same viewport X. A temporary stylesheet applies the filters and is removed during recovery. The extension uses local SourceGraphic without capturing the page.
 
 Coverage depends on the page. The renderer skips interactive and oversized regions, fixed or sticky targets, scroll containers and elements with existing filters or transforms. Nested content may qualify separately. A region entirely on one side recoils as a unit. The blade and void span the viewport even when no eligible region crosses the cut.
+
+### Mugetsu Cinematic Mode
+
+Enable **Moonless → Customize → Signature slash → Mugetsu Cinematic Mode**. The switch starts OFF for all presets and older configurations. It selects the cinematic hold independently of the standard switch. Both modes keep their own values in the existing `overlayConfig` version 1 record in `chrome.storage.local`. Choosing Silent turns both off. Custom restores the last edited values.
+
+Hold the primary mouse button over a plain paragraph, photograph or empty margin for 700 ms. The page darkens and loses color in eligible regions. After a short blackout, 無月 and MUGETSU appear for 1,000 ms. Darkness contracts toward the original pointer X in 250 ms. The 150 ms blade opens a 48 px void, with 24 px of recoil per side and about 1,200 ms for fracture and recovery. Use **Preview → Mugetsu Cinematic Sequence** to run the same renderer at the viewport center. See [Moonless documentation](MOONLESS.md) for the asset, controls, coverage and acceptance checks.
 
 ### Manual acceptance
 
@@ -95,6 +101,7 @@ The JSON reports frame intervals in milliseconds, counts above 16.75 and 33.3 ms
 Run the following checks separately using the same browser and environment. Change `RUN` for each benchmark to preserve earlier results.
 
 - `node tests/themes.mjs` checks migration, keyboard navigation, popup screenshots, reduced motion, long-press cancellation and theme replacement. It uses a disposable test profile and a temporary test-only renderer. The migration test seeds demo preferences, so use a fresh profile.
+- `node tests/mugetsu.mjs` records the unpacked extension on the local fracture fixture, captures eight stages and compares the SVG offsets with decorative canvases hidden. It tests gesture cancellation, reduced motion, preview, edge cuts and cleanup. Use `SITES=fracture` for loopback only. The default run also checks Wikipedia, GitHub and anonymous ChatGPT access. The recording and screenshots are produced by the external test harness only.
 - `node tests/fracture-prototype.mjs` compares translation, a displacement field and paired SVG offsets. It measures marker movement using synthetic pixels. `node tests/slash.mjs` validates real gesture timing, filter coverage, zoom, settings and cleanup. Use `SITES=fracture,stream` for loopback. The full run also checks Wikipedia, GitHub and anonymous ChatGPT access.
 - `node tests/slash-art.mjs` renders seven stages and 150 animation frames from a standalone canvas scene. Set `PHOTO` to a local JPEG such as [NASA’s Blue Marble](https://science.nasa.gov/resource/the-blue-marble/). These tests use generated artwork and numerical DOM checks without page screenshots. Set `NO_CAPTURE=1` for the older Moonless regression script to skip page captures.
 - `node tests/moonless.mjs` checks contrast, protected content, image modes, previews, interactions, settings isolation, tab activation and cleanup. It records fixture timings, PNGs and timestamped JPEG frames in `OUTPUT`. Set `SITES=fixture,stream` for loopback only. The full run includes public Wikipedia, GitHub in both color schemes and an anonymous ChatGPT access check. A verification page is recorded as blocked. Use a disposable profile.

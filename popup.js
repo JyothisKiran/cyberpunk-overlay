@@ -77,9 +77,15 @@ function render() {
       }
     }
   }
-  for (const [name, { check, sliders }] of interactionControls) {
+  for (const [name, { check, sliders, panel }] of interactionControls) {
     const values = preferences.interactions[name];
     check.checked = values.enabled;
+    if (name === "mugetsu") {
+      panel.hidden = !values.enabled;
+      el("mugetsu-state").textContent = values.enabled ? "ON" : "OFF";
+      el("mugetsu-shake").checked = values.shake;
+    }
+    if (name === "slash") panel.hidden = preferences.interactions.mugetsu.enabled;
     for (const [field, input, output, unit] of sliders) {
       input.disabled = !values.enabled;
       input.value = values[field];
@@ -104,6 +110,7 @@ function renderStatus() {
     if (Object.hasOwn(model.interactions, name)) {
       const interaction = preferences.interactions[name];
       button.disabled ||= !interaction.enabled || !interaction.intensity;
+      if (name === "slash") button.disabled ||= preferences.interactions.mugetsu.enabled;
     }
   }
 }
@@ -214,7 +221,18 @@ function buildControls() {
     const [check, text] = checkbox(name, label);
     check.addEventListener("change", () => change(value => { value.interactions[name].enabled = check.checked; }));
     header.append(check, text);
-    group.append(header);
+    const panel = make("div");
+    if (name === "mugetsu") {
+      header.classList.add("mugetsu-switch");
+      check.setAttribute("role", "switch");
+      header.append(make("strong", { id: "mugetsu-state", ariaHidden: "true" }));
+      const row = make("div", { className: "option" });
+      const [shake, label] = checkbox("mugetsu-shake", "Micro-shake");
+      shake.addEventListener("change", () => change(value => { value.interactions.mugetsu.shake = shake.checked; }));
+      row.append(shake, label);
+      panel.append(row);
+    }
+    group.append(header, panel);
     const sliders = [];
     for (const [field, [caption, min, max, unit]] of Object.entries(controls)) {
       const id = name + "-" + field;
@@ -222,11 +240,12 @@ function buildControls() {
         number => change(value => { value.interactions[name][field] = number; }, true));
       const row = make("div", { className: "option" });
       row.append(make("label", { htmlFor: id, textContent: caption }), input, output);
-      group.append(row);
+      panel.append(row);
       sliders.push([field, input, output, unit]);
     }
-    el(name === "slash" ? "signature-controls" : "interaction-controls").append(group);
-    interactionControls.set(name, { check, sliders });
+    if (name === "mugetsu") el("signature-controls").prepend(group);
+    else el(name === "slash" ? "signature-controls" : "interaction-controls").append(group);
+    interactionControls.set(name, { check, sliders, panel: name === "slash" ? group : panel });
   }
 
   for (const [name, [label, min, max]] of Object.entries(model.options)) {

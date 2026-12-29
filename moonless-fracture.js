@@ -9,18 +9,25 @@ globalThis.moonlessFracture = (() => {
     return el;
   }
 
-  function split(svg, id, width, height, axis, limit) {
+  function split(svg, id, width, height, axis, limit, cinematic) {
     const filter = node(svg, "filter", {
       id, filterUnits: "userSpaceOnUse", primitiveUnits: "userSpaceOnUse",
       x: -limit, y: 0, width: width + 2 * limit, height, "color-interpolation-filters": "sRGB",
     });
     const cut = Math.max(0, Math.min(width, axis));
-    const left = node(filter, "feOffset", { in: "SourceGraphic", result: "left", x: -limit, y: 0, height });
-    const right = node(filter, "feOffset", { in: "SourceGraphic", result: "right", y: 0, height });
+    const color = cinematic && node(filter, "feColorMatrix", {
+      in: "SourceGraphic", type: "saturate", values: 1, result: "ink",
+    });
+    const source = cinematic ? "ink" : "SourceGraphic";
+    const left = node(filter, "feOffset", { in: source, result: "left", x: -limit, y: 0, height });
+    const right = node(filter, "feOffset", { in: source, result: "right", y: 0, height });
     const merge = node(filter, "feMerge", {});
     node(merge, "feMergeNode", { in: "left" });
     node(merge, "feMergeNode", { in: "right" });
-    return distance => {
+    return (distance, desaturation) => {
+      if (color && color.getAttribute("values") !== String(1 - desaturation)) {
+        color.setAttribute("values", 1 - desaturation);
+      }
       left.setAttribute("dx", -distance);
       left.setAttribute("width", cut + limit - distance);
       right.setAttribute("dx", distance);
@@ -73,7 +80,7 @@ globalThis.moonlessFracture = (() => {
     return selected;
   }
 
-  function begin(axis, limit) {
+  function begin(axis, limit, cinematic = false) {
     const targets = regions(axis);
     const svg = node(document.documentElement, "svg", { "data-ml-layer": "filters", "aria-hidden": "true" });
     const sheet = new CSSStyleSheet();
@@ -82,7 +89,7 @@ globalThis.moonlessFracture = (() => {
     const rules = [];
     for (const [i, { el, rect }] of targets.entries()) {
       const id = key + "-" + i;
-      updates.push(split(svg, id, rect.width, rect.height, axis - rect.left, limit));
+      updates.push(split(svg, id, rect.width, rect.height, axis - rect.left, limit, cinematic));
       rules.push('[data-ml-cut="' + id + '"] { filter: url(#' + id + ') !important; }');
       targets[i].original = el.getAttribute("data-ml-cut");
       el.setAttribute("data-ml-cut", id);
@@ -93,8 +100,8 @@ globalThis.moonlessFracture = (() => {
       coverage: targets.map(({el, rect, crosses}) => ({
         tag: el.localName, x: rect.x, width: rect.width, height: rect.height, crosses,
       })),
-      update(distance) {
-        for (const apply of updates) apply(distance);
+      update(distance, desaturation = 0) {
+        for (const apply of updates) apply(distance, desaturation);
       },
       dispose() {
         document.adoptedStyleSheets = document.adoptedStyleSheets.filter(item => item !== sheet);

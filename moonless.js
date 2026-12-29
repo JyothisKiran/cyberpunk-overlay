@@ -3,6 +3,8 @@
   const graphics = globalThis.moonlessGraphics;
   const createInput = globalThis.createMoonlessInput;
   const createSlash = globalThis.createMoonlessSlash;
+  const createMugetsu = globalThis.createMugetsu;
+  delete globalThis.createMugetsu;
   const fracture = globalThis.moonlessFracture;
   delete globalThis.moonlessGraphics;
   delete globalThis.createMoonlessInput;
@@ -14,10 +16,24 @@
     const root = document.documentElement;
     const marker = root.getAttribute("data-ml");
     const { listen, restoreAttribute } = session;
-    const slash = createSlash(session, graphics, fracture, active => {
+    let cinematic = false;
+    const slash = createSlash(session, graphics, fracture, (active, mode) => {
       root.toggleAttribute("data-ml-slashing", active);
       if (active) clearPreview();
-    });
+      if (!mode) return;
+      cinematic = active;
+      for (const node of smoke) {
+        for (const animation of node.getAnimations()) {
+          if (active) animation.pause();
+          else animation.play();
+        }
+      }
+      if (active) {
+        input.stop();
+        cancelAnimationFrame(paint);
+        paint = 0;
+      } else requestPaint();
+    }, createMugetsu);
     const input = createInput(session, graphics, slash);
     const tracked = new Map(), visible = new Set(), seeds = new WeakMap();
     const pending = new Set(), stack = [], smoke = [];
@@ -164,7 +180,7 @@
     }
 
     function requestPaint() {
-      if (!paint && !session.signal.aborted) paint = requestAnimationFrame(draw);
+      if (!paint && !cinematic && !session.signal.aborted) paint = requestAnimationFrame(draw);
     }
 
     function draw() {
@@ -295,7 +311,8 @@
     }
 
     function play(kind) {
-      if (kind === "slash") return slash.preview();
+      if (kind === "slash" || kind === "mugetsu") return slash.preview(kind);
+      if (cinematic) return false;
       if (kind === "trail" || kind === "dispersion") return input.preview(kind);
       if ((!effects[kind] && kind !== "imageMode") || !session.canMove()) return false;
       clearPreview();
@@ -329,7 +346,7 @@
         [name, setting.enabled ? setting.intensity / 100 : 0]));
       root.setAttribute("data-ml", preferences.profile);
       input.configure(value.interactions, effects);
-      slash.configure(value.interactions.slash, effects);
+      slash.configure(value.interactions.slash, effects, value.interactions.mugetsu);
       session.clearMotion();
       clearPreview();
       ambience();
@@ -365,10 +382,10 @@
         mutations.disconnect();
         resize.disconnect();
         visibility.disconnect();
-        cancelAnimationFrame(paint);
         cancelAnimationFrame(batch);
-        input.stop();
         slash.stop();
+        input.stop();
+        cancelAnimationFrame(paint);
         clearPreview();
         sheet?.remove();
         for (const node of smoke) node.remove();

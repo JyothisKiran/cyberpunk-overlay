@@ -8,16 +8,25 @@
     violet: "Violet accents",
     smoke: "Ambient smoke",
   };
+  const slashControls = {
+    energy: ["Spiritual energy", 0, 100, "%"],
+    intensity: ["Slash intensity", 10, 100, "%"],
+    displacement: ["Fracture displacement", 12, 30, " px"],
+    width: ["Void width", 25, 70, " px"],
+    recovery: ["Recovery speed", 65, 160, "%"],
+  };
   const interactions = {
     trail: { label: "Ink trail", controls: { intensity: ["Flow", 0, 100, "%"] } },
     dispersion: { label: "Ink click", controls: { intensity: ["Spread", 0, 100, "%"] } },
     slash: { label: "Long-click slash", controls: {
       duration: ["Hold duration", 500, 1500, " ms"],
-      energy: ["Spiritual energy", 0, 100, "%"],
-      intensity: ["Slash intensity", 10, 100, "%"],
-      displacement: ["Fracture displacement", 12, 30, " px"],
-      width: ["Void width", 25, 70, " px"],
-      recovery: ["Recovery speed", 65, 160, "%"],
+      ...slashControls,
+    } },
+    mugetsu: { label: "Mugetsu Cinematic Mode", controls: {
+      duration: ["Charge duration", 500, 1500, " ms"],
+      callout: ["Calligraphy duration", 500, 2000, " ms"],
+      collapse: ["Darkness collapse speed", 50, 150, "%"],
+      ...slashControls,
     } },
   };
   const choices = {
@@ -35,6 +44,7 @@
     ["imageMode", "imageMode", "Image treatment"],
     ["trail", "trail", "Ink trail"], ["dispersion", "dispersion", "Ink dispersion"],
     ["slash", "slash", "Moonless Slash"],
+    ["mugetsu", "mugetsu", "Mugetsu Cinematic Sequence"],
   ];
 
   const slash = {
@@ -51,6 +61,10 @@
     if (profile === "Awakened") {
       Object.assign(controls.slash, { energy: 95, intensity: 100, displacement: 29, width: 66 });
     }
+    controls.mugetsu = {
+      ...controls.slash, enabled: false, duration: 700, callout: 1000, collapse: 100,
+      displacement: 24, width: 48, shake: false,
+    };
     return { profile, effects: group(effects), interactions: controls, imageMode: "original" };
   }
 
@@ -64,6 +78,7 @@
       for (const [name, setting] of Object.entries(result[group])) {
         const saved = value[group]?.[name];
         if (typeof saved?.enabled === "boolean") setting.enabled = saved.enabled;
+        if (name === "mugetsu" && typeof saved?.shake === "boolean") setting.shake = saved.shake;
         const fields = group === "effects" ? { intensity: ["", 0, 100] } : interactions[name].controls;
         for (const [field, [, min, max]] of Object.entries(fields)) {
           if (Number.isFinite(saved?.[field])) setting[field] = Math.min(max, Math.max(min, Math.round(saved[field])));

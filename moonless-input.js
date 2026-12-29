@@ -7,7 +7,7 @@ globalThis.createMoonlessInput = function (session, graphics, slash) {
   let canvas, ctx, settings, effects, origin, demo;
   const at = i => samples[(first + i) % samples.length];
   const enabled = name => settings?.[name]?.enabled && settings[name].intensity > 0;
-  const allowed = target => canMove() && !target?.closest?.(sensitive) &&
+  const allowed = target => canMove() && !slash.cinematic() && !target?.closest?.(sensitive) &&
     document.getSelection()?.isCollapsed !== false && !document.activeElement?.closest(sensitive);
 
   function stop() {

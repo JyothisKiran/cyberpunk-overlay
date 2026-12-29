@@ -152,14 +152,15 @@
 
   globalThis.moonlessSlashArt = { pose, artwork };
 
-  globalThis.createMoonlessSlash = function (session, graphics, fracture, quiet) {
+  globalThis.createMoonlessSlash = function (session, graphics, fracture, quiet, createMugetsu) {
     const sensitive = "a,button,input,select,textarea,label,summary,form,video,audio,iframe,canvas," +
       "[role=link],[role=button],[role=menuitem],[role=slider],[role=dialog],[role=grid]," +
       "[contenteditable]:not([contenteditable=false]),.CodeMirror,.cm-editor,.monaco-editor,[data-editor]";
-    let settings, accents, active, canvas, ctx, field, frame = 0;
+    let settings, accents, active, canvas, ctx, field, mode, frame = 0;
     let stage = "idle", distance = 0, triggered = 0, consumed = false;
 
     function stop() {
+      mode?.stop();
       cancelAnimationFrame(frame);
       frame = 0;
       field?.dispose();
@@ -231,21 +232,24 @@
       allowTargetFocus: true,
       eligible(event) {
         consumed = false;
+        if (mode) return mode.eligible(event, sensitive);
         if (stage === "cancel") stop();
         return settings.enabled && !active && event.pointerType === "mouse" && !event.target.matches?.("[tabindex]:not([tabindex='-1'])") &&
           !event.composedPath().some(el => el.matches?.(sensitive) || el.isContentEditable);
       },
       onCharge(progress, origin) {
+        if (mode) return mode.charge(progress, origin);
         if (progress < .04) return;
         if (!active) start(origin);
         paint(pose(progress * settings.duration, settings), 1);
       },
       onActivate() {
         consumed = true;
+        if (mode) return mode.activate();
         release();
         frame = requestAnimationFrame(tick);
       },
-      onCancel: cancel,
+      onCancel: () => mode ? mode.cancel() : cancel(),
     });
     function halt() {
       cancelHold();
@@ -255,13 +259,20 @@
     session.listen(document, "keydown", event => { if (event.key === "Escape") halt(); }, true);
     for (const type of ["resize","pagehide","blur"]) session.listen(window, type, halt);
     return {
-      configure(value, strengths) {
+      configure(value, strengths, cinematic) {
         halt();
-        settings = value;
+        settings = cinematic.enabled ? cinematic : value;
+        mode = cinematic.enabled ? createMugetsu(session, graphics, fracture, quiet, cinematic) : undefined;
         accents = strengths;
       },
       stop: halt,
-      preview() {
+      preview(kind) {
+        if (kind === "mugetsu") {
+          if (!mode || mode.active()) return false;
+          cancelHold();
+          return mode.preview();
+        }
+        if (mode) return false;
         if (!settings.enabled || !session.canMove() || active) return false;
         cancelHold();
         start({ x:innerWidth/2, y:innerHeight/2, start:performance.now() });
@@ -269,7 +280,8 @@
         return true;
       },
       consumed: () => consumed,
-      debug: () => ({ stage, distance, triggered, axis:active?.x, coverage:field?.coverage ?? [] }),
+      cinematic: () => Boolean(mode?.active()),
+      debug: () => mode ? mode.debug() : ({ stage, distance, triggered, axis:active?.x, coverage:field?.coverage ?? [] }),
     };
   };
 })();

@@ -170,3 +170,29 @@ The strict-CSP fixture applied paired 20 px offsets to the heading, grid article
 The release directory contains seven procedural PNG stages and slash.webm, verified at 150 frames over 2.5 seconds. Initial and recovered images have matching SHA-256 hashes. The artwork uses a synthetic canvas scene and the local NASA photo, without webpage screenshots. No Git commits, pushes or resets.
 
 SK-001 remains unconfirmed. CY-001 and CY-002 are deferred. Chrome-family compatibility beyond the tested Chromium build, authenticated ChatGPT, physical mouse use and manual acceptance remain open. Next action is to reload the unpacked extension and perform the README manual acceptance steps with a physical mouse, including a wide photo and a signed-in streaming conversation.
+
+## v1.3.4 — Configuration and popup
+
+Added opt-in Mugetsu settings under overlayConfig version 1. Each preset starts with the mode off. The Signature slash switch exposes independent cinematic controls and preserves the standard settings. Registered the new renderer and preview. Next milestone is the shared hold integration and cinematic artwork.
+
+## v1.3.4 — Renderer and title
+
+Implemented the shared hold route, active-only cancellation, seven cinematic stages and regional saturation with the existing SVG offsets. Added original 1536 × 1024 brush lettering and a packaged PNG loader with text fallback. Chrome 159 measured 16.8 ms standard hold p95 on the fracture fixture. Updated the old popup test to target the standard controls explicitly. Next milestone is production capture and cinematic validation.
+
+## v1.3.4 — First browser capture
+
+The existing slash fixture passed after narrowing the popup selectors. The first cinematic capture revealed an inverted collapse mask. Changed the two ink paths to close at the stored axis and extended the black interval to 100 ms for reliable capture. Rerun the production recording and compare the grid pixels with the canvases hidden.
+
+## v1.3.4 — Coverage and alignment
+
+The corrected collapse revealed both sides. Grid markers moved from x=420 to 396 and from x=778 to 802 with the canvases hidden. The fixture, Wikipedia and GitHub completed the sequence. ChatGPT returned a verification page. The fixture p95 was 16.9 ms. Screenshot analysis found that the scrollbar compressed the canvas width by 15 px. Changed only the cinematic canvas to viewport units and added 80%, 150% and 100% zoom captures for the next run.
+
+## v1.3.4 — Validation and delivery
+
+Chrome for Testing 159.0.8154.6 on Windows passed the strict-CSP fracture fixture. The release screenshots show a black webpage during blackout and a blade centered at x=600, with edge tests at x=8 and x=1180. The 80%, 100% and 150% zoom captures place the blade at physical x=480. The canvas-hidden grid test confirmed opposing 24 px motion on the heading, grid and photo figure. The release recording used 187 timestamped browser frames. The resulting 1200 × 820 VP9 WebM played through in Chrome in 4.217 seconds. The peak blade image comes from frame 0125 of that recording.
+
+The fixture measured 16.9 ms p95 and 17.1 ms p99 with one 66.7 ms interval across 203 samples and no long tasks. The second run measured 16.9 ms p95 and 17.1 ms maximum across 210 samples. The standard slash measured 16.9 ms p95 against 17.0 ms in v1.3.3. These timings measure requestAnimationFrame intervals. The cinematic sequence is longer than the standard slash.
+
+The additional listener check found zero Mugetsu listeners while off and after cancellation. Charging, selection, movement, scrolling, Escape, native button handling, reduced motion, repeated input, preview, resize, tab hiding, theme switching and deactivation passed. Local Moonless, slash, Sketchbook, Cyberpunk interaction and shared theme regression scripts passed. The Cyberpunk ambient run still showed a 316.6 ms gap. SK-001, CY-001 and CY-002 retain their previous status.
+
+The evidence is in ../cyberpunk-overlay-v1.3.4-evidence/release and the extra listener and timing check is in checks. README.md and MOONLESS.md cover controls, replacement and acceptance. Physical mouse testing, authenticated ChatGPT, other browsers and manual acceptance remain open. No commits or pushes were made.

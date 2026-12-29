@@ -258,9 +258,9 @@ async function popupTest(p) {
   await closePopup(popup);
   const again = await ready(p);
   await click(again,"#tune-tab");
-  assert.deepEqual(await again.e('Array.from(el("signature").querySelectorAll("input[type=range]"),input=>+input.value)'),[550,75,90,24,58,140]);
+  assert.deepEqual(await again.e('Array.from(el("signature").querySelectorAll("input[id^=slash-]"),input=>+input.value)'),[550,75,90,24,58,140]);
   await click(again,"#preview-tab");
-  await click(again,"#previews button:last-child");
+  await click(again,"#previews button:nth-child(10)");
   await p.waitFor(()=>document.querySelector("[data-ml-layer=slash]"));
   await p.waitFor(()=>document.querySelector("[data-ml-cut]"));
   await p.waitFor(clear);
