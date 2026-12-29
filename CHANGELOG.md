@@ -4,7 +4,9 @@ Release history of DOM Overlay. Dates are commit dates. Detailed checkpoints fro
 
 ## Unreleased
 
-- Added shared agent instructions, a backlog, known issues, a roadmap and organized technical documentation. No application changes.
+- Fixed code, charts, embeds, transparent images and fading or gradient text that became unreadable in Sketchbook, mainly on dark pages (SK-001).
+- Added a readability test for chat-style pages.
+- Added shared agent instructions, a backlog, known issues, a roadmap and organized technical documentation.
 
 ## 1.3.4 — 2026-12-29
 

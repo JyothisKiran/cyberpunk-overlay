@@ -1,6 +1,6 @@
 # Sketchbook
 
-Paper texture, graphite outlines and pencil interactions. Open defect: [SK-001](KNOWN-ISSUES.md#sk-001-sketchbook-content-rendering-in-authenticated-chatgpt). Shared lifecycle and limits: [docs/architecture.md](docs/architecture.md).
+Paper texture, graphite outlines and pencil interactions. Awaiting confirmation: [SK-001](KNOWN-ISSUES.md#sk-001-sketchbook-content-rendering-in-authenticated-chatgpt). Shared lifecycle and limits: [docs/architecture.md](docs/architecture.md).
 
 ## Presets
 
@@ -22,13 +22,32 @@ Paper texture, graphite outlines and pencil interactions. Open defect: [SK-001](
 | --- | --- |
 | `sketchbook-settings.js` | Presets, bounds and `normalize()` |
 | `sketchbook.js` | Entry, element roles, DOM batches, visible-surface tracking and outline drawing |
+| `sketchbook-content.js` | Decides whether protected content can be read on paper |
 | `sketchbook-graphics.js` | Seeded paper tile, strokes, hatching and margin marks |
 | `sketchbook-input.js` | Pencil trail and click marks |
 | `sketchbook.css` | Paper palette, roles and layers |
 
 ## How it works
 
-**Theming.** `sketchbook.js` assigns ink and surface roles through `data-sb-*` attributes. It skips code, SVG, canvas, media, math and `role="img"` elements with everything inside them. It does not add a backdrop behind skipped content, which is the leading suspicion for SK-001.
+**Theming.** `sketchbook.js` assigns ink and surface roles through `data-sb-*` attributes. It reads each element's own colors before theming it, so the site's original text color and background stay known.
+
+### Protected content
+
+Code, SVG, canvas, embeds, math and `role="img"` elements are islands: nothing inside them is themed, including content added later. An island stays on paper whenever it can be read there. Otherwise it gets back the colors the site designed it for:
+
+| Situation | Result |
+| --- | --- |
+| Readable on paper | Unchanged |
+| Dark site, own dark background | Original text color (`data-sb-source`) |
+| Dark site, no background of its own | Original text color and backdrop (`data-sb-backdrop`) |
+| Dark site, canvas or embed | Original backdrop, placed on the wrapper when layers are stacked |
+| Dark site, image that may be transparent (48 × 24 px or larger) | Original backdrop |
+| Light site, code colors just short on paper | The lighter paper shade |
+| Light text over a picture | The whole caption keeps its colors |
+
+"Readable" means 4.5:1 for text and 3:1 for chart shapes, sampled from up to 120 elements. Small icons use 1.6:1, because a faint icon looks better than a dark tile. When the site switches between light and dark, the original colors are read again.
+
+### Other parts
 
 **Paper and outlines.** One canvas holds a seeded paper texture and redraws on activation, resize or settings changes. A second draws outlines around visible elements, clipped around controls. Each element keeps its own seed, so its outline stays the same while scrolling.
 

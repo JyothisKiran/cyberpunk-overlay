@@ -2,12 +2,15 @@
   if (globalThis.domOverlay) return globalThis.domOverlay.id === "sketchbook";
   const graphics = globalThis.sketchbookGraphics;
   const createInput = globalThis.createSketchbookInput;
+  const content = globalThis.sketchbookContent;
   delete globalThis.sketchbookGraphics;
+  delete globalThis.sketchbookContent;
   delete globalThis.createSketchbookInput;
 
   return globalThis.overlayRuntime.mount("sketchbook", (session, initial) => {
     const root = document.documentElement;
     const previous = root.getAttribute("data-sb");
+    const previousScheme = root.getAttribute("data-sb-scheme");
     const { listen, restoreAttribute } = session;
     const input = createInput(session, graphics);
     const records = new Map();
@@ -15,17 +18,31 @@
     const visible = new Set();
     const pending = new Set();
     const stack = [];
-    const excluded =
-      "script, style, link, meta, template, noscript, head, [data-sb-layer], svg, canvas, video, audio, iframe, object, embed, math, [role=img], [role=graphics-document], pre, code, kbd, samp, [translate=no]";
+    const ignored = "script, style, link, meta, template, noscript, head, [data-sb-layer]";
+    // Islands keep their own rendering, including everything inside them.
+    const islands =
+      "svg, canvas, video, audio, iframe, object, embed, math, [role=img], [role=graphics-document], pre, code, kbd, samp, [translate=no]";
+    const held = islands + ", [data-sb-source]";
     const panel =
       "article, aside, figure, table, blockquote, fieldset, dialog, .card, [role=region], [role=dialog], [role=menu], [role=tabpanel]";
     const control =
       "input, textarea, select, button, [role=button], [role=textbox], [role=combobox], [contenteditable=true]";
-    const attributes = ["data-sb-ink", "data-sb-surface", "data-sb-lettering", "data-sb-photo"];
+    const attributes = [
+      "data-sb-ink",
+      "data-sb-surface",
+      "data-sb-lettering",
+      "data-sb-photo",
+      "data-sb-source",
+      "data-sb-backdrop",
+    ];
+    const marked = attributes.map((name) => "[" + name + "]").join(", ");
+    const darkScheme = matchMedia("(prefers-color-scheme: dark)");
+    // Colors as the site authored them, read before an element is themed.
+    let authored = new WeakMap();
     let seed = 0,
       batch = 0,
       paint = 0;
-    let paper, tile, outlines, sample, sampleTimer;
+    let paper, tile, outlines, sample, sampleTimer, siteTimer;
     let preferences = initial,
       effects;
 
@@ -70,6 +87,139 @@
       records.delete(element);
     }
 
+    // Everything the theme changes is scoped to the root marker, so the site's
+    // own colors are readable whenever that marker is absent.
+    function readSite() {
+      const css = getComputedStyle(root);
+      const scheme = css.colorScheme;
+      const dark = scheme.includes("dark") && (!scheme.includes("light") || darkScheme.matches);
+      const body = document.body ?? root;
+      const layers = [css, getComputedStyle(body)].map((style) => content.parse(style.backgroundColor));
+      const background = content.css(
+        layers.reduce((under, layer) => content.over(layer, under), dark ? [18, 18, 18, 1] : [255, 255, 255, 1]),
+      );
+      authored.set(root, { color: css.color, background });
+      authored.set(body, { color: getComputedStyle(body).color, background });
+      return dark;
+    }
+
+    function markSite() {
+      const dark = readSite();
+      root.setAttribute("data-sb", preferences.profile);
+      restoreAttribute(root, "data-sb-scheme", dark ? "dark" : previousScheme);
+    }
+
+    // A site can switch between light and dark while the overlay is on.
+    function siteChanged() {
+      clearTimeout(siteTimer);
+      siteTimer = setTimeout(() => {
+        const site = document.body ?? root;
+        const before = authored.get(site);
+        root.removeAttribute("data-sb");
+        authored = new WeakMap();
+        for (const element of records.keys()) {
+          if (element === root || element === document.body) continue;
+          const css = getComputedStyle(element);
+          authored.set(element, { color: css.color, background: css.backgroundColor });
+        }
+        markSite();
+        const after = authored.get(site);
+        if (before.color === after.color && before.background === after.background) return;
+        for (const [element] of [...records]) {
+          if (element.matches("[data-sb-source], [data-sb-backdrop]")) restore(element);
+        }
+        queue(site);
+      }, 120);
+    }
+
+    function remember(element, css) {
+      if (authored.has(element)) return;
+      const parent = element.parentElement;
+      const outer = parent && authored.get(parent);
+      const inherited = outer && css.color === getComputedStyle(parent).color;
+      authored.set(element, { color: inherited ? outer.color : css.color, background: css.backgroundColor });
+    }
+
+    function backdrop(element) {
+      const layers = [];
+      for (let node = element; node; node = node.parentElement) {
+        const color = content.parse(authored.get(node)?.background ?? getComputedStyle(node).backgroundColor);
+        if (color[3]) layers.push(color);
+        if (color[3] === 1) break;
+      }
+      return layers.reduceRight((under, layer) => content.over(layer, under), [255, 255, 255, 1]);
+    }
+
+    // Put back the text color and backdrop an island was designed for, but only
+    // where the site was dark and the island cannot be read on paper.
+    function protect(island, writes, sources) {
+      if (island.matches("[data-sb-source], [data-sb-backdrop], video, audio")) return;
+      const media = island.matches("canvas, iframe, object, embed");
+      const element = media ? frame(island) : island;
+      const parent = element?.parentElement;
+      if (!parent || element.hasAttribute("data-sb-source")) return;
+      const css = getComputedStyle(element);
+      const incoming = getComputedStyle(parent).color;
+      if (!content.dark(backdrop(parent))) {
+        // Syntax colors picked for white can fall just short on the darker paper.
+        const code = element.matches("pre, code") && content.parse(css.backgroundColor)[3] < 1;
+        if (code && !content.readable(element, incoming)) {
+          writes.push([element, [null, null, null, null, null, "#FAF6ED"]]);
+        }
+        return;
+      }
+      if (!media && content.readable(element, incoming)) return;
+      remember(element, css);
+      const { color, background } = authored.get(element);
+      const own = content.parse(background);
+      const covered =
+        own[3] === 1 || (!media && content.readable(element, incoming, content.parse(color)));
+      const back = covered ? null : content.css(content.over(own, backdrop(parent)));
+      writes.push([element, [null, null, null, null, color, back]]);
+      sources.add(element);
+    }
+
+    // Stacked chart canvases and filled frames sit on top of their wrapper.
+    // Give the wrapper the backdrop so that no layer covers another.
+    function frame(element) {
+      const { position } = getComputedStyle(element);
+      if (position !== "absolute" && position !== "fixed") return element;
+      const parent = element.parentElement;
+      if (position === "fixed" || !parent || parent === document.body || parent.matches("main, [role=main]")) return null;
+      const inner = element.getBoundingClientRect();
+      const outer = parent.getBoundingClientRect();
+      return outer.width * outer.height <= inner.width * inner.height * 1.6 ? parent : null;
+    }
+
+    // Transparent drawings may only suit a dark page. Their pixels are not read,
+    // so any image that can have transparency keeps the backdrop it had.
+    function imageBackdrop(element) {
+      if (element.hasAttribute("data-sb-backdrop")) return element.getAttribute("data-sb-backdrop");
+      if (/\.jpe?g(?:[?#]|$)/i.test(element.currentSrc) || !element.parentElement) return null;
+      const { width, height } = element.getBoundingClientRect();
+      if (width < 48 || height < 24 || !frame(element)) return null;
+      const behind = backdrop(element.parentElement);
+      return content.dark(behind) ? content.css(behind) : null;
+    }
+
+    // A caption in light type over a picture. Page-sized pictures stay themed.
+    function captioned(element) {
+      if (element.getBoundingClientRect().height > innerHeight * 0.9) return false;
+      const inside = element.getElementsByTagName("*");
+      for (let i = -1; i < Math.min(40, inside.length); i++) {
+        const node = i < 0 ? element : inside[i];
+        if (content.hasText(node)) return !content.dark(content.parse(getComputedStyle(node).color));
+      }
+      return false;
+    }
+
+    // Remove theme marks from content that has become part of an island.
+    function release(element) {
+      const inside = element.querySelectorAll(marked);
+      for (const node of inside) restore(node);
+      if (!element.matches("[data-sb-source]")) restore(element);
+    }
+
     function photo(element) {
       if (!effects.images || element.naturalWidth < 200 || element.naturalHeight < 120) return false;
       if (element.closest("header, nav, aside, button, [role=button], [role=img], [aria-hidden=true]"))
@@ -86,12 +236,14 @@
       );
     }
 
-    function classify(element, writes) {
+    function classify(element, writes, sources) {
       if (element.localName === "img") {
-        writes.push([element, [null, null, null, photo(element) ? String(effects.images) : null]]);
+        const filter = photo(element) ? String(effects.images) : null;
+        writes.push([element, [null, null, null, filter, null, imageBackdrop(element)]]);
         return;
       }
       const css = getComputedStyle(element);
+      remember(element, css);
       const isControl = element.matches(control);
       const isPanel = element.matches(panel);
       const heading = element.matches("h1, h2, h3, [role=heading]");
@@ -103,10 +255,15 @@
       const painted = css.backgroundImage !== "none" && !css.backgroundImage.includes("gradient(");
       if (painted || css.mixBlendMode !== "normal") {
         restore(element);
+        if (painted && captioned(element)) {
+          writes.push([element, [null, null, null, null, authored.get(element).color]]);
+          sources.add(element);
+        }
         return;
       }
       let surface;
-      if (css.maskImage !== "none") {
+      // A masked icon is an empty element. A mask on a container only fades it.
+      if (css.maskImage !== "none" && !element.firstElementChild && !content.hasText(element)) {
         mark(element, ["glyph"]);
         return;
       }
@@ -159,7 +316,8 @@
                 : link
                   ? "link"
                   : null;
-      writes.push([element, [shade ? "soft" : "ink", surface, lettering], kind, inset]);
+      const clipped = css.backgroundClip === "text";
+      writes.push([element, [clipped ? "clip" : shade ? "soft" : "ink", surface, lettering], kind, inset]);
     }
 
     function schedulePaint() {
@@ -280,20 +438,30 @@
       const deadline = performance.now() + 5;
       let processed = 0;
       const writes = [];
+      const checked = new Set();
+      const sources = new Set();
       while (stack.length && processed++ < 300 && performance.now() < deadline) {
         const element = stack.pop();
-        const skip =
-          !element.isConnected ||
-          element.namespaceURI !== "http://www.w3.org/1999/xhtml" ||
-          element.matches(excluded);
-        if (skip) {
-          restore(element);
-          if (element.isConnected) continue;
-        } else classify(element, writes);
+        if (!element.isConnected) restore(element);
+        else {
+          if (element.matches(ignored)) continue;
+          // New nodes can arrive inside an island, such as streamed code tokens.
+          let island = element.namespaceURI !== content.xhtml || element.matches(held) ? element : null;
+          for (let up = element.parentElement?.closest(held); up; up = up.parentElement?.closest(held)) island = up;
+          if (island) {
+            release(element);
+            if (!checked.has(island)) protect(island, writes, sources);
+            checked.add(island);
+            continue;
+          }
+          classify(element, writes, sources);
+          if (sources.has(element)) continue;
+        }
         for (let child = element.lastElementChild; child; child = child.previousElementSibling)
           stack.push(child);
       }
       for (const args of writes) mark(...args);
+      for (const element of sources) release(element);
       if (stack.length || pending.size) scheduleBatch();
       schedulePaint();
     }
@@ -307,8 +475,13 @@
     const changes = new MutationObserver((entries) => {
       for (const entry of entries) {
         if (entry.target.closest?.("[data-sb-layer]")) continue;
-        if (entry.type === "attributes") queue(entry.target);
-        else {
+        if (entry.type === "attributes") {
+          const site = entry.target === root || entry.target === document.body;
+          if (site && entry.attributeName !== "style") siteChanged();
+          queue(entry.target);
+        } else {
+          // Streamed code may add only text, which is not queued on its own.
+          if (entry.addedNodes.length && entry.target.closest?.(islands)) queue(entry.target);
           for (const element of entry.addedNodes) queue(element);
           for (const element of entry.removedNodes) queue(element);
         }
@@ -323,7 +496,8 @@
           setting.enabled ? setting.intensity / 100 : 0,
         ]),
       );
-      root.setAttribute("data-sb", preferences.profile);
+      if (authored.has(root)) root.setAttribute("data-sb", preferences.profile);
+      else markSite();
       input.configure(preferences.interactions);
       clearSample();
       repaint();
@@ -386,8 +560,10 @@
           subtree: true,
           childList: true,
           attributes: true,
-          attributeFilter: ["class", "style", "hidden", "src", "role", "open", "disabled", "contenteditable"],
+          attributeFilter: ["class", "style", "hidden", "src", "role", "open", "disabled", "contenteditable",
+            "data-theme", "data-color-mode"],
         });
+        listen(darkScheme, "change", siteChanged);
         resize.observe(root);
         listen(document, "scroll", schedulePaint, true);
         listen(
@@ -420,12 +596,14 @@
         resize.disconnect();
         cancelAnimationFrame(batch);
         cancelAnimationFrame(paint);
+        clearTimeout(siteTimer);
         clearSample();
         input.stop();
         paper?.remove();
         outlines?.remove();
         for (const element of records.keys()) restore(element);
         restoreAttribute(root, "data-sb", previous);
+        restoreAttribute(root, "data-sb-scheme", previousScheme);
         pending.clear();
         stack.length = 0;
       },

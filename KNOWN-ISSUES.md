@@ -50,18 +50,38 @@ All 30 clicks in each run produced a response. The decorative ring appears withi
 
 ### SK-001: Sketchbook content rendering in authenticated ChatGPT
 
-**Status:** Reported, not reproduced in automated tests, cause unconfirmed. Investigation deferred.
+**Status:** Cause confirmed and fixed on local fixtures. Not yet confirmed in a signed-in conversation.
 
 **Reported:** Markdown content, embedded visualizations and images may become invisible or render incorrectly in authenticated ChatGPT conversations. The preset and color scheme in use were not recorded.
 
-**Known test gap:** `tests/sketchbook.mjs` does not check text contrast. The streaming fixture gives code blocks their own opaque background, so it cannot show the first suspected cause below. Anonymous ChatGPT access never reached a conversation.
+**Confirmed cause:** Sites choose text and background colors as a pair. Sketchbook replaced only one of the two around content it leaves alone, mostly on dark pages.
+- *Background replaced, text kept:* light syntax colors, chart labels, embeds and transparent drawings ended up on light paper.
+- *Text replaced, background kept:* code blocks and inline chips with their own dark background inherited dark ink.
+- *Streaming:* tokens added to an existing code block were inked directly, because only the new element was checked and not its ancestors.
+- *Related cases:* containers with a fading mask were filled with solid graphite, gradient lettering became invisible, and light captions over pictures turned dark.
 
-**Suspected** (from reading the code, untested)
-- *Light text on light paper.* `sketchbook.js` skips `pre`, `code`, `svg`, `canvas` and similar elements with everything inside them, while their containers receive light paper surfaces. On a dark page, a skipped block with a transparent background could keep light text on light paper. Moonless handles this case with a contrasting backdrop in `moonless.js` `preserve()`. Sketchbook has no equivalent.
-- *Removed gradients.* Themed surfaces lose gradient backgrounds, which could hide a visualization drawn that way. Elements with image backgrounds are skipped, so they should be unaffected.
-- *Image sketch* is an unlikely cause unless Rough or a Custom profile was active, because Clean and Graphite leave it off.
+On the dark fixture, 19 text elements fell below 4.5:1 and graphics dropped to 1.2–1.7:1. Restoring only the missing color brought contrast back without any other change.
 
-**Proposed next step:** Add a local dark fixture with transparent code blocks, an inline SVG chart using `currentColor`, and images. Reproduce the problem there, then confirm in a signed-in conversation with help from the owner.
+**Fix:** See [SKETCHBOOK.md](SKETCHBOOK.md#protected-content). It has no ChatGPT-specific rules. All fixture text now meets 4.5:1 in both schemes and all presets.
+
+**Remaining limits**
+- On dark sites, transparent images keep a dark backdrop, because their pixels are not read. A logo that would also suit paper gets one too.
+- Pictures taller than 90% of the window keep the old behavior, so light text over them can turn dark.
+- A site that switches its scheme on a wrapper instead of `<html>` or `<body>` is not detected until the overlay is turned off and on.
+
+**Evidence:** `../cyberpunk-overlay-v1.3.4-evidence/sk-001/`
+
+### ML-004: Moonless content that becomes hard to read
+
+**Status:** Confirmed on the local fixture. Not fixed. Found while testing SK-001.
+
+**Confirmed** with `THEME=moonless` in `tests/conversation.mjs`
+- Containers with a fading mask are filled with white, which hides their text. Gradient lettering disappears. Both happen on light and dark pages.
+- On light pages, transparent charts keep dark labels on black. The clearest part of the canvas chart drops from 10.1:1 to 3.2:1, and tinted inline code falls to 2.6:1.
+
+**Suspected:** `classify()` in `moonless.js` treats every masked element as an icon, and `preserve()` adds no backdrop to SVG or canvas. Cyberpunk shows the same light-page chart drop (3.1:1), which has not been investigated.
+
+**Evidence:** `../cyberpunk-overlay-v1.3.4-evidence/sk-001/other-themes/`
 
 ## Not yet validated
 

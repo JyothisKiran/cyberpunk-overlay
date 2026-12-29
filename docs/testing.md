@@ -51,6 +51,7 @@ To watch a run, remove `--headless=new` and keep the window visible. A hidden wi
 | `interaction` | `SITE=fixture` | Cyberpunk trail, ripples, presets, reduced motion, timing | 35 s |
 | `visual` | none | Cyberpunk ripple displacement on a grid. `ZOOM=1` checks zoom instead | 10 s |
 | `sketchbook` | `SITES=fixture,stream` | Presets, previews, layout stability, cleanup, timing | 30 s |
+| `conversation` | none | Readability of Markdown, streaming code, charts, embeds and images on light and dark pages. Checks Sketchbook by default. `THEME=moonless` or `THEME=cyberpunk` only reports | 20 s |
 | `moonless` | `SITES=fixture,stream` | Contrast, protected content, image modes, isolation, cleanup | 30 s |
 | `slash` | `SITES=fracture,stream` | Standard slash gestures, cancellation, zoom, cleanup | 55 s |
 | `mugetsu` | `SITES=fracture` | Cinematic stages, edges, zoom, lifecycle | 45 s |
@@ -60,7 +61,7 @@ To watch a run, remove `--headless=new` and keep the window visible. A hidden wi
 | `themes.js`, `runtime.js`, `service-worker.js`, `popup.*` | All suites |
 | `manifest.json` | `themes`, or all suites if permissions or scripts change |
 | `settings.js`, `overlay.*`, `display.js`, `interaction.js` | `themes`, `interaction`, `visual` |
-| `sketchbook*` | `themes`, `sketchbook` |
+| `sketchbook*` | `themes`, `sketchbook`, `conversation` |
 | `moonless.js`, `moonless.css`, `moonless-graphics.js`, `moonless-input.js`, `moonless-settings.js` | `themes`, `moonless`, `slash`, `mugetsu` |
 | `moonless-slash.js`, `moonless-fracture.js`, `mugetsu.js` | `slash`, `mugetsu`, `moonless` |
 | Documentation only | None |
@@ -73,7 +74,8 @@ To watch a run, remove `--headless=new` and keep the window visible. A hidden wi
 - **Change `CDP_PORT` if a port is busy.** Older instructions used 9351, and a browser left over from an earlier session may still hold it. Do not stop a browser you did not start.
 - **`NO_CAPTURE=1`** skips screenshots in `moonless`. In `mugetsu` it also ends the fixture run before the split, edge, zoom and lifecycle checks, so leave it unset for a full run.
 - `themes` replaces the profile's settings with demo data. Always use a disposable profile.
-- `sketchbook` does not check text contrast (see SK-001).
+- `sketchbook` does not check text contrast. Use `conversation` for that.
+- The emulated color scheme applies only after a page has loaded, so a fixture script must set its scheme explicitly, as `conversation` does.
 
 ### Investigation scripts
 
@@ -154,5 +156,10 @@ Use a physical mouse and the unpacked extension in a normal browser. Reload the 
 ### Authenticated ChatGPT (QA-001)
 
 1. In a signed-in conversation, activate each theme and check streaming Markdown, code blocks, tables, images, visualizations and the composer, in light and dark mode.
-2. For Sketchbook, note any missing or unreadable content, with the preset and color scheme (SK-001).
+2. For Sketchbook (SK-001), start in dark mode with Graphite:
+   - Turn the overlay on **before** asking for a long code sample, and read the code while it streams.
+   - Check inline code, a table, a chart or other visualization, a generated image and a transparent image.
+   - Watch the "thinking" text and the fading edges of scrolling areas.
+   - Switch ChatGPT between dark and light mode with the overlay on. Everything should stay readable.
+   - Repeat briefly with Clean and Rough. Note the preset and color scheme for anything missing or unreadable.
 3. Record results in words only. Do not save screenshots of the conversation.

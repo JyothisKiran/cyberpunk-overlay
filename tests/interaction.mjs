@@ -19,6 +19,11 @@ for (const [name, type] of [
   ["stream.css", "text/css"],
   ["grid.svg", "image/svg+xml"],
   ["stream.js", "text/javascript"],
+  ["conversation.html", "text/html"],
+  ["conversation.css", "text/css"],
+  ["conversation.js", "text/javascript"],
+  ["embed.html", "text/html"],
+  ["drawing.svg", "image/svg+xml"],
 ]) {
   assets.set("/" + name, { type, data: await readFile(new URL("./" + name, import.meta.url)) });
 }
@@ -27,7 +32,7 @@ const server = http.createServer((req, res) => {
     const { type, data } = assets.get(req.url);
     res.writeHead(200, {
       "Content-Type": type,
-      "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'",
+      "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; frame-src 'self'",
     });
     res.end(data);
     return;

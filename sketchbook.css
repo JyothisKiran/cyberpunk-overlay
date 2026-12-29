@@ -22,6 +22,13 @@
     }
     & [data-sb-ink="soft"] { color: var(--sb-graphite) !important; }
     & [data-sb-ink="glyph"] { background-color: var(--sb-graphite) !important; }
+    /* Gradient lettering is transparent text over a background the theme removes. */
+    & [data-sb-ink="clip"] { -webkit-text-fill-color: currentcolor !important; }
+    /* Content that keeps its own rendering gets back the colors it was made for.
+       A site's own color-scheme on an embed still wins over the rule below. */
+    & [data-sb-source] { color: attr(data-sb-source type(<color>), var(--sb-ink)) !important; }
+    & [data-sb-backdrop] { background-color: attr(data-sb-backdrop type(<color>), var(--sb-graphite)) !important; }
+    &[data-sb-scheme="dark"] :is([data-sb-source], [data-sb-backdrop]) { color-scheme: dark; }
     & [data-sb-surface="paper"] { background-color: var(--sb-paper) !important; }
     & [data-sb-surface="light"] { background-color: var(--sb-light) !important; }
     & [data-sb-surface="aged"] { background-color: var(--sb-aged) !important; }

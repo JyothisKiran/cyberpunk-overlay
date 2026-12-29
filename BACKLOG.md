@@ -15,13 +15,14 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 | [ML-003](#ml-003-mugetsu-cinematic-mode-acceptance) | Mugetsu Cinematic Mode acceptance | P1 | Manual acceptance pending |
 | [ML-002](#ml-002-moonless-slash-acceptance) | Moonless Slash acceptance | P1 | Manual acceptance pending |
 | [ML-001](#ml-001-moonless-theme-acceptance) | Moonless theme acceptance | P1 | Manual acceptance pending |
-| [SK-001](#sk-001-sketchbook-content-rendering-in-chatgpt) | Sketchbook content rendering in ChatGPT | P1 | Deferred |
+| [SK-001](#sk-001-sketchbook-content-rendering-in-chatgpt) | Sketchbook content rendering in ChatGPT | P1 | Manual acceptance pending |
 | [QA-001](#qa-001-authenticated-chatgpt-compatibility) | Authenticated ChatGPT compatibility | P1 | Validation pending |
 | [SK-002](#sk-002-sketchbook-acceptance) | Sketchbook acceptance | P2 | Manual acceptance pending |
 | [CY-003](#cy-003-cyberpunk-acceptance) | Cyberpunk acceptance | P2 | Manual acceptance pending |
 | [CORE-001](#core-001-settings-upgrade-acceptance) | Settings upgrade acceptance | P2 | Manual acceptance pending |
 | [CY-001](#cy-001-intermittent-rendering-stalls) | Intermittent rendering stalls | P2 | Deferred |
 | [CY-002](#cy-002-dom-ripple-latency) | DOM ripple latency | P2 | Deferred |
+| [ML-004](#ml-004-moonless-hard-to-read-content) | Moonless hard-to-read content | P2 | Planned |
 | [QA-002](#qa-002-browser-compatibility) | Browser compatibility | P3 | Planned |
 | [CORE-002](#core-002-outdated-names-in-the-manifest) | Outdated names in the manifest | P3 | Planned |
 | [CORE-003](#core-003-minimum-chrome-version) | Minimum Chrome version | P3 | Planned |
@@ -53,22 +54,30 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 - **Dependencies:** The ChatGPT step needs QA-001 access.
 - **Validation:** Implemented in v1.3.2. `tests/moonless.mjs` passed on both fixtures on 2026-12-29.
 
+### ML-004: Moonless hard-to-read content
+
+- **Scope:** Fix fading containers, gradient lettering, and light-page charts and tinted code in Moonless. Check whether Cyberpunk needs the chart fix too.
+- **Acceptance criteria:** `tests/conversation.mjs` passes with `THEME=moonless` in both schemes, using the same thresholds as Sketchbook. Moonless looks the same elsewhere.
+- **Files:** `moonless.js`, `moonless.css`, `tests/conversation.mjs`
+- **Dependencies:** None.
+- **Validation:** Confirmed on the fixture on 2026-12-29. Not started.
+
 ## Sketchbook
 
 ### SK-001: Sketchbook content rendering in ChatGPT
 
 - **Scope:** Reproduce, explain and fix invisible or incorrect Markdown, visualizations and images.
 - **Acceptance criteria:** A local fixture reproduces the fault and passes after the fix. Text in code blocks and beside protected content meets 4.5:1. Charts and images stay visible. The owner confirms in a signed-in conversation.
-- **Files:** `sketchbook.js`, `sketchbook.css`, `tests/sketchbook.mjs`, a new fixture
-- **Dependencies:** Final confirmation needs QA-001 access. The fixture work does not.
-- **Validation:** Not reproduced. Existing tests cannot detect the suspected cause.
+- **Files:** `sketchbook.js`, `sketchbook-content.js`, `sketchbook.css`, `themes.js`, `tests/conversation.*`
+- **Dependencies:** The owner's signed-in browser for the last criterion.
+- **Validation:** All local criteria met. `tests/conversation.mjs` fails on the previous version and passes now, and all regression suites passed on 2026-12-29. The signed-in check is pending.
 
 ### SK-002: Sketchbook acceptance
 
 - **Scope:** Confirm Sketchbook with a physical mouse on a conversation and a Google results page, and review which photos Image sketch selects.
 - **Acceptance criteria:** Every Sketchbook step in the manual acceptance list passes, and the owner confirms.
 - **Files:** `sketchbook*.js`, `sketchbook.css`
-- **Dependencies:** SK-001 affects the ChatGPT part.
+- **Dependencies:** Do the SK-001 check in the same session.
 - **Validation:** Implemented in v1.3.1. `tests/sketchbook.mjs` passed on both fixtures on 2026-12-29.
 
 ## Cyberpunk

@@ -204,3 +204,7 @@ The fixture measured 16.9 ms p95 and 17.1 ms p99 with one 66.7 ms interval acros
 The additional listener check found zero Mugetsu listeners while off and after cancellation. Charging, selection, movement, scrolling, Escape, native button handling, reduced motion, repeated input, preview, resize, tab hiding, theme switching and deactivation passed. Local Moonless, slash, Sketchbook, Cyberpunk interaction and shared theme regression scripts passed. The Cyberpunk ambient run still showed a 316.6 ms gap. SK-001, CY-001 and CY-002 retain their previous status.
 
 The evidence is in ../cyberpunk-overlay-v1.3.4-evidence/release and the extra listener and timing check is in checks. README.md and MOONLESS.md cover controls, replacement and acceptance. Physical mouse testing, authenticated ChatGPT, other browsers and manual acceptance remain open. No commits or pushes were made.
+
+## DOC-001 — Cross-agent repository preparation
+
+Added `AGENTS.md` as the only instruction file (`CLAUDE.md` imports it), the backlog, known issues, roadmap, changelog, architecture, testing, templates and theme documents. No application changes. The owner committed it as 9b39452. All seven local suites passed on headless Chromium 159.0.8154.6 at that point. The interaction fixture showed a 416.6 ms gap with ambient on and 17.1 ms with it off (CY-001). Evidence: `../cyberpunk-overlay-v1.3.4-evidence/handover/`.

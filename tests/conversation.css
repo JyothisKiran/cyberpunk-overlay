@@ -1,0 +1,40 @@
+/* A chat-style page. The script adds .dark to <html> for a dark color scheme. */
+html { color-scheme: light; --page: #ffffff; --text: #0d0d0d; --block: #f4f4f4; --key: #a626a4; --string: #3d7a3c; --note: #696c77; --axis: #6e6e80; --tag: #40414f; --series: #8a5a00; }
+html.dark { color-scheme: dark; --page: #212121; --text: #ececec; --block: #171717; --key: oklch(0.75 0.16 65); --string: #00a67d; --note: #a0a0a8; --axis: #8e8ea0; --tag: #d9d9e3; --series: #f3d27a; }
+body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 system-ui; }
+header { padding: 10px; }
+main { max-width: 760px; margin: 0 auto; padding: 8px 20px 60px; }
+article { margin: 0 0 20px; }
+button { background: transparent; color: inherit; border: 1px solid #77777a; border-radius: 6px; padding: 3px 8px; }
+#chip { background: #ececec; padding: 2px 5px; border-radius: 4px; }
+.dark #chip { background: #424242; }
+#tinted { color: #9a3412; background: rgb(0 0 0 / .06); }
+.dark #tinted { color: #ffd7b5; background: rgb(255 255 255 / .12); }
+table { border-collapse: collapse; }
+td, th { border: 1px solid #77777a; padding: 4px 10px; }
+pre { margin: 10px 0; white-space: pre-wrap; }
+#live .frame { box-sizing: border-box; height: 150px; }
+.frame { background: var(--block); border-radius: 12px; padding: 10px; }
+.bar { display: flex; justify-content: space-between; }
+.key { color: var(--key); }
+.text { color: var(--string); }
+.note { color: var(--note); }
+svg, canvas, iframe, img { vertical-align: top; border: 0; }
+#charts > *, #images > * { display: block; margin-bottom: 10px; }
+.axis { stroke: var(--axis); fill: none; }
+.series { stroke: var(--series); stroke-width: 3; fill: none; }
+.tag { fill: var(--tag); }
+.stack { position: relative; width: 320px; height: 120px; }
+.stack canvas { position: absolute; inset: 0; }
+#labelled { width: 320px; padding: 8px; }
+.tick { color: #44444c; }
+.dark .tick { color: #d9d9e3; }
+.column { width: 90px; height: 30px; background: #ab68ff; }
+#embed { color-scheme: normal; }
+.cover { width: 320px; padding: 20px; background: #09203d url(/landscape); color: #ffffff; }
+.cover :is(h3, p) { margin: 0; }
+.fade { max-height: 40px; overflow: auto; mask-image: linear-gradient(#000 70%, transparent); }
+.shimmer { background: linear-gradient(90deg, #8e8ea0, #ababad); background-clip: text; -webkit-text-fill-color: transparent; }
+.mask { display: inline-block; width: 18px; height: 18px; background: var(--text); mask-image: url(/grid.svg); }
+.paper { background: #fdf6e3; color: #333333; padding: 10px; }
+.dim { color: #7a5b00; }

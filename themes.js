@@ -30,7 +30,7 @@
       model: globalThis.sketchbookSettings,
       renderer: {
         styles: ["sketchbook.css"],
-        scripts: ["sketchbook-settings.js", "sketchbook-graphics.js", "sketchbook-input.js"],
+        scripts: ["sketchbook-settings.js", "sketchbook-graphics.js", "sketchbook-content.js", "sketchbook-input.js"],
         entry: "sketchbook.js",
       },
     },

@@ -86,7 +86,7 @@ The popup handles two names specially: `interactions.slash` and `interactions.mu
 | | Cyberpunk | Sketchbook | Moonless |
 | --- | --- | --- | --- |
 | Theming | Computed contrast roles | Paper and ink roles | Black, ash and white roles |
-| Excluded content | Media, gradients and syntax blocks keep original paint | Skipped, with no backdrop added | Keeps original colors on a contrasting backdrop |
+| Excluded content | Media, gradients and syntax blocks keep original paint | Keeps original colors where paper would make it unreadable | Keeps original colors on a contrasting backdrop |
 | Page pixels moved | SVG displacement field | Never | SVG offsets during a slash only |
 | Decorative layers | HUD, scanlines, interaction canvas | Paper and outline canvases | Brush canvas, two smoke layers |
 | Pointer effects | Trail and ripples | Pencil trail and marks | Ink trail and dispersion |
@@ -105,6 +105,7 @@ These are the limits in the current code. Change them deliberately and record th
 | Cyberpunk waves and trail | 16 waves, 96 pointer samples | `interaction.js` |
 | Cyberpunk interaction canvas | 3.0 M backing pixels | `interaction.js` |
 | Sketchbook DOM batch | 5 ms, 300 elements | `sketchbook.js` `process` |
+| Sketchbook content check | 120 elements per island | `sketchbook-content.js` `readable` |
 | Sketchbook outlines | 36 surfaces, 12 links | `sketchbook.js` `draw` |
 | Sketchbook pointer | 80 samples, 10 marks | `sketchbook-input.js` |
 | Sketchbook canvases | 2.4 M backing pixels each | `sketchbook-graphics.js` `size` |

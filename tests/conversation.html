@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Conversation fixture</title>
+<link rel="stylesheet" href="/conversation.css">
+<script defer src="/conversation.js"></script>
+<header id="top"><button type="button" id="menu" aria-label="Menu"><svg id="icon" width="20" height="20" viewBox="0 0 20 20"><path d="M2 5H18M2 10H18M2 15H18" stroke="currentColor" stroke-width="2"/></svg></button> Conversation</header>
+<main>
+  <article id="markdown">
+    <h2>Field report</h2>
+    <p id="body">Markdown with <strong>bold text</strong>, <em>emphasis</em> and a <a href="#code">link</a>.</p>
+    <p>Inline <code id="chip">chip()</code>, <code id="tinted">tinted()</code> and <code id="plain">plain()</code> code.</p>
+    <ul><li>First item</li><li>Second item with <kbd id="key">Ctrl</kbd></li></ul>
+    <blockquote>A quoted remark</blockquote>
+    <table><thead><tr><th>Station</th><th>Delay</th></tr></thead><tbody><tr><td>North</td><td>12 ms</td></tr></tbody></table>
+    <p>Area is <math id="formula"><mi>π</mi><msup><mi>r</mi><mn>2</mn></msup></math> for a circle.</p>
+  </article>
+  <article id="code">
+    <div class="frame" id="wrapped"><div class="bar"><span>python</span><button type="button">Copy</button></div>
+      <pre><code><span class="key">def</span> scan(channel):
+    <span class="note"># comment</span>
+    <span class="key">return</span> <span class="text">"signal"</span></code></pre></div>
+    <pre id="nested"><div class="frame"><div class="bar"><span>js</span><button type="button">Copy</button></div>
+      <code><span class="key">const</span> total = <span class="text">"sum"</span>;
+plain identifiers here</code></div></pre>
+    <pre id="bare">plain preformatted output</pre>
+    <pre id="live"><div class="frame"><code></code></div></pre>
+  </article>
+  <article id="charts">
+    <svg id="vector" width="320" height="120" viewBox="0 0 320 120"><path class="axis" d="M20 10V100H310"/><path class="series" d="M20 90L110 40L200 70L300 20"/><text class="tag" x="120" y="116" font-size="12">Vector chart</text></svg>
+    <svg id="adaptive" width="320" height="120" viewBox="0 0 320 120"><path d="M20 10V100H310" stroke="currentColor" fill="none"/><path d="M20 90L110 40L200 70L300 20" stroke="#b3502d" stroke-width="3" fill="none"/><text x="120" y="116" fill="currentColor" font-size="12">Adaptive chart</text></svg>
+    <canvas id="raster" width="320" height="120"></canvas>
+    <div id="stacked" class="stack"><canvas width="320" height="120"></canvas><canvas width="320" height="120"></canvas></div>
+    <div id="labelled" role="img" aria-label="Bar chart"><span class="tick">Bar chart 40</span><div class="column"></div></div>
+    <iframe id="embed" src="/embed.html" title="Embedded chart" width="320" height="80"></iframe>
+  </article>
+  <article id="images">
+    <img id="photo" src="/landscape" alt="Mountain lake" width="320" height="160">
+    <img id="drawing" src="/drawing.svg" alt="Line drawing" width="320" height="120">
+    <div id="cover" class="cover"><h3>Cover title</h3><p>Text over a picture</p></div>
+  </article>
+  <article id="status">
+    <div id="fade" class="fade"><p>Content inside a fading scroller</p></div>
+    <p><span id="shimmer" class="shimmer">Working on it</span></p>
+    <p><span class="mask" id="glyph"></span> Masked icon</p>
+  </article>
+  <article id="own"><div class="paper"><p>A light card</p><pre id="light"><span class="dim">const</span> x = 1;</pre></div></article>
+</main>
+</html>
