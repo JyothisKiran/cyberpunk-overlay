@@ -24,12 +24,21 @@ for (const [name, type] of [
   ["conversation.js", "text/javascript"],
   ["embed.html", "text/html"],
   ["drawing.svg", "image/svg+xml"],
+  ["images.html", "text/html"],
+  ["images.css", "text/css"],
+  ["images.js", "text/javascript"],
+  ["images/opaque.png", "image/png"],
+  ["images/alpha.png", "image/png"],
+  ["images/clear.png", "image/png"],
+  ["images/opaque.webp", "image/webp"],
+  ["images/alpha.webp", "image/webp"],
 ]) {
   assets.set("/" + name, { type, data: await readFile(new URL("./" + name, import.meta.url)) });
 }
 const server = http.createServer((req, res) => {
-  if (assets.has(req.url)) {
-    const { type, data } = assets.get(req.url);
+  const path = req.url.split("?")[0];
+  if (assets.has(path)) {
+    const { type, data } = assets.get(path);
     res.writeHead(200, {
       "Content-Type": type,
       "Content-Security-Policy": "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; frame-src 'self'",

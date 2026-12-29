@@ -15,7 +15,9 @@
   }
 
   :where(html[data-sb]) {
-    & body { background: var(--sb-paper) !important; }
+    /* The paper is painted on the root. An opaque body would hide pictures that
+       a site places behind its content with a negative z-index. */
+    & body { background: transparent !important; }
     & [data-sb-ink] {
       color: var(--sb-ink) !important;
       text-shadow: none !important;
@@ -76,7 +78,10 @@
       user-select: none !important;
       z-index: 2147483645 !important;
     }
-    & > [data-sb-layer="paper"] { mix-blend-mode: multiply !important; }
+    & > [data-sb-layer="paper"] {
+      mix-blend-mode: multiply !important;
+      clip-path: var(--sb-clear, none) !important;
+    }
     & > [data-sb-layer="pencil"] { z-index: 2147483646 !important; }
     & > [data-sb-layer="sample"] {
       inset: auto 18px 18px auto !important;

@@ -67,10 +67,10 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 ### SK-001: Sketchbook content rendering in ChatGPT
 
 - **Scope:** Reproduce, explain and fix invisible or incorrect Markdown, visualizations and images.
-- **Acceptance criteria:** A local fixture reproduces the fault and passes after the fix. Text in code blocks and beside protected content meets 4.5:1. Charts and images stay visible. The owner confirms in a signed-in conversation.
-- **Files:** `sketchbook.js`, `sketchbook-content.js`, `sketchbook.css`, `themes.js`, `tests/conversation.*`
+- **Acceptance criteria:** A local fixture reproduces the fault and passes after the fix. Text in code blocks and beside protected content meets 4.5:1. Charts and images stay visible. With image transformation off, pictures match their original pixels. The owner confirms in a signed-in conversation.
+- **Files:** `sketchbook.js`, `sketchbook-content.js`, `sketchbook.css`, `tests/conversation.*`, `tests/images.*`, `tests/image-diagnostic.js`
 - **Dependencies:** The owner's signed-in browser for the last criterion.
-- **Validation:** All local criteria met. `tests/conversation.mjs` fails on the previous version and passes now, and all regression suites passed on 2026-12-29. The signed-in check is pending.
+- **Validation:** The owner confirmed text and charts, and reported missing images. The image cause is fixed locally: `tests/images.mjs` fails on `f18742b` and passes now, and all regression suites passed on 2026-12-29. The image check in ChatGPT is pending.
 
 ### SK-002: Sketchbook acceptance
 

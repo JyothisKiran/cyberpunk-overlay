@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Image fixture</title>
+<link rel="stylesheet" href="/images.css">
+<script defer src="/images.js"></script>
+<main>
+  <!-- Each .case is compared with its own unthemed rendering. -->
+  <section class="grid">
+    <div class="case" id="plain"><img src="/images/opaque.png" alt="Plain"></div>
+    <div class="case" id="picture"><picture><source srcset="/images/opaque.webp" type="image/webp"><img src="/images/opaque.png" alt="Picture"></picture></div>
+    <div class="case" id="responsive"><img src="/images/opaque.png" srcset="/images/opaque.png 1x, /images/opaque.webp 2x" sizes="160px" alt="Responsive"></div>
+    <div class="case" id="alphaPng"><img src="/images/alpha.png" alt="Transparent PNG"></div>
+    <div class="case" id="alphaWebp"><img src="/images/alpha.webp" alt="Transparent WebP"></div>
+    <div class="case" id="background"><div class="bg"></div></div>
+    <div class="case" id="layered"><div class="bg shade"></div></div>
+    <div class="case" id="labelledBackground"><div class="bg" role="img" aria-label="Background"></div></div>
+    <div class="case" id="nested"><div class="fill"><div class="round"><div class="fill"><img src="/images/opaque.png" alt="Nested"></div></div></div></div>
+    <div class="case" id="lazyBackground"><div class="bg pending" id="pendingBackground"></div></div>
+    <div class="case" id="lazy"><img src="/images/opaque.png" loading="lazy" decoding="async" alt="Lazy"></div>
+    <div class="case" id="figure"><figure><img src="/images/opaque.png" alt="Figure"></figure></div>
+    <div class="case" id="button"><button type="button" class="bare"><img src="/images/opaque.png" alt="In a button"></button></div>
+    <div class="case" id="link"><a href="#link"><img src="/images/opaque.png" alt="In a link"></a></div>
+
+    <div class="case" id="placeholderBehind"><div class="skeleton cover"></div><img class="cover" src="/images/opaque.png" alt="Placeholder behind"></div>
+    <div class="case" id="placeholderFaded"><img src="/images/opaque.png" alt="Placeholder faded"><div class="skeleton cover gone"></div></div>
+    <div class="case" id="fadeIn"><div class="skeleton cover"></div><img class="cover arriving" src="/images/opaque.png" alt="Fade in"></div>
+
+    <div class="case" id="opacity"><div class="dim"><img src="/images/opaque.png" alt="Opacity"></div></div>
+    <div class="case" id="filter"><div class="soften"><img src="/images/opaque.png" alt="Filter"></div></div>
+    <div class="case" id="masked"><div class="vignette"><img src="/images/opaque.png" alt="Masked"></div></div>
+    <div class="case" id="maskedImage"><img class="vignette" src="/images/opaque.png" alt="Masked image"></div>
+    <div class="case" id="blend"><div class="backing"><img class="multiply" src="/images/opaque.png" alt="Blend"></div></div>
+    <div class="case" id="screen"><img class="lighten" src="/images/opaque.png" alt="Screen blend"></div>
+    <div class="case" id="screenWrapper"><div class="lighten"><img src="/images/opaque.png" alt="Screen blend wrapper"></div></div>
+    <div class="case" id="clipped"><div class="clip"><img src="/images/opaque.png" alt="Clipped"></div></div>
+    <div class="case" id="scroller"><div class="scroll"><img src="/images/opaque.png" alt="Scroller"><p>More</p></div></div>
+    <div class="case" id="contained"><div class="contain"><img src="/images/opaque.png" alt="Contained"></div></div>
+
+    <!-- Elements stacked on top of an image that let it show through. -->
+    <div class="case" id="overButton"><img src="/images/opaque.png" alt="Under a button"><button type="button" class="bare cover" aria-label="Open image"></button></div>
+    <div class="case" id="overRoleButton"><img src="/images/opaque.png" alt="Under a role"><div role="button" tabindex="0" class="cover" aria-label="Open image"></div></div>
+    <div class="case" id="overTint"><img src="/images/opaque.png" alt="Under a tint"><div class="tint cover"></div></div>
+    <div class="case" id="overGradient"><img src="/images/opaque.png" alt="Under a gradient"><div class="fadeDown cover"></div></div>
+    <div class="case" id="overMask"><img src="/images/opaque.png" alt="Under a masked layer"><div class="blur cover"></div></div>
+    <div class="case" id="overRegion"><img src="/images/opaque.png" alt="Under a region"><figure class="cover"><figcaption class="caption">Caption</figcaption></figure></div>
+    <div class="case" id="overNav"><img src="/images/opaque.png" alt="Under a toolbar"><nav class="cover"><button type="button" class="bare corner">Save</button></nav></div>
+    <div class="case" id="overFirst"><button type="button" class="bare cover front" aria-label="Open image"></button><img src="/images/opaque.png" alt="After its button"></div>
+    <div class="case" id="gridStack"><div class="pile"><img src="/images/opaque.png" alt="Same grid cell"><div class="tint"></div></div></div>
+    <div class="case" id="below"><div class="isolated"><img class="cover under" src="/images/opaque.png" alt="Negative z-index"><div class="tint fill"></div></div></div>
+    <div class="case" id="overBackground"><div class="bg"><button type="button" class="bare cover" aria-label="Open"></button></div></div>
+    <div class="case" id="overAlpha"><img src="/images/alpha.png" alt="Transparent under a button"><button type="button" class="bare cover" aria-label="Open image"></button></div>
+    <div class="case" id="overImage"><img src="/images/opaque.png" alt="Under an image"><img class="cover" src="/images/clear.png" alt=""></div>
+    <div class="case" id="overPending"><img src="/images/opaque.png" alt="Under a pending image"><img class="cover" alt=""></div>
+    <div class="case" id="overCanvas"><img src="/images/opaque.png" alt="Under a canvas"><canvas class="cover" width="160" height="100"></canvas></div>
+    <div class="case" id="gridCanvas"><div class="pile"><img src="/images/opaque.png" alt="Canvas in the same cell"><canvas width="160" height="100"></canvas></div></div>
+    <div class="case" id="overSvg"><img src="/images/opaque.png" alt="Under a drawing"><svg class="cover" viewBox="0 0 160 100"><path d="M4 96H156" stroke="#f3f3f3"/></svg></div>
+    <div class="case" id="sunken"><img class="cover under" src="/images/opaque.png" alt="Below the page"></div>
+    <div class="case" id="panelBelow"><div class="isolated"><figure class="fill"><img class="cover under" src="/images/opaque.png" alt="Below its panel"></figure></div></div>
+    <div class="case" id="pseudo"><div class="glossy"><img src="/images/opaque.png" alt="Pseudo-element"></div></div>
+  </section>
+
+  <section class="gallery" id="gallery">
+    <div class="case" id="gallery1"><button type="button" class="bare tile"><img src="/images/opaque.png" alt="One"><span class="tint cover"></span></button></div>
+    <div class="case" id="gallery2"><a href="#g2" class="tile"><img src="/images/opaque.webp" alt="Two"><span class="fadeDown cover"></span></a></div>
+    <div class="case" id="gallery3"><button type="button" class="bare tile"><img src="/images/alpha.webp" alt="Three"></button></div>
+  </section>
+  <section id="carousel"><div class="track">
+    <div class="case slide" id="slide1"><img src="/images/opaque.png" alt="Slide 1"><button type="button" class="bare cover" aria-label="Open"></button></div>
+    <div class="case slide" id="slide2"><img src="/images/opaque.png" alt="Slide 2"><div class="fadeDown cover"></div></div>
+    <div class="slide"><img src="/images/opaque.png" alt="Slide 3"></div>
+    <div class="slide"><img src="/images/opaque.png" alt="Slide 4"></div>
+  </div></section>
+  <!-- Pictures only pass below these while scrolling, so they keep their paper. -->
+  <section id="scene"><div class="feed"><div class="frosted bar" id="stickyBar">Channel</div><img class="large" src="/images/opaque.png" alt="Scrolled"><p>Text</p></div>
+    <div class="frosted composer" id="composer">Write a message</div></section>
+  <section class="grid"><p id="unseen">Nothing to see<img class="cover hiddenImage" src="/images/opaque.png" alt=""><img class="cover clearImage" src="/images/opaque.png" alt=""></p></section>
+  <section class="grid" id="late"></section>
+</main>
+</html>

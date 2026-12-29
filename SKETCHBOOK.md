@@ -43,9 +43,20 @@ Code, SVG, canvas, embeds, math and `role="img"` elements are islands: nothing i
 | Dark site, canvas or embed | Original backdrop, placed on the wrapper when layers are stacked |
 | Dark site, image that may be transparent (48 × 24 px or larger) | Original backdrop |
 | Light site, code colors just short on paper | The lighter paper shade |
-| Light text over a picture | The whole caption keeps its colors |
+| Light text over a background picture | The whole caption keeps its colors |
 
 "Readable" means 4.5:1 for text and 3:1 for chart shapes, sampled from up to 120 elements. Small icons use 1.6:1, because a faint icon looks better than a dark tile. When the site switches between light and dark, the original colors are read again.
+
+### Pictures
+
+With **Image sketch** off, pictures look exactly as the site made them.
+
+- **Nothing opaque goes over a picture.** An element whose own background is see-through and that lies on a picture keeps its original look, including everything inside it. Examples are click layers, tints, captions, toolbars and second images. `overPicture()` decides this from size and position. It ignores sticky bars and separately scrolling content, which only pass over a picture for a while.
+- **Small buttons** that cover less than half of a picture keep their paper surface.
+- **No grain or strokes on pictures.** The paper layer has cut-outs, and pencil strokes stop 3 px inside the edge. Hidden pictures and parts below a bar, menu or dialog get no cut-out.
+- **Blend modes** keep the site's background behind the picture.
+- **The page body is transparent**, with the paper on the root, so pictures placed behind the content stay visible.
+- **Late pictures** are checked again when they load or change size, and lazy-loaded backgrounds are read when they arrive.
 
 ### Other parts
 

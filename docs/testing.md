@@ -52,6 +52,7 @@ To watch a run, remove `--headless=new` and keep the window visible. A hidden wi
 | `visual` | none | Cyberpunk ripple displacement on a grid. `ZOOM=1` checks zoom instead | 10 s |
 | `sketchbook` | `SITES=fixture,stream` | Presets, previews, layout stability, cleanup, timing | 30 s |
 | `conversation` | none | Readability of Markdown, streaming code, charts, embeds and images on light and dark pages. Checks Sketchbook by default. `THEME=moonless` or `THEME=cyberpunk` only reports | 20 s |
+| `images` | none | Sketchbook picture pixels against the original in 51 layouts, late and lazy images, carousels, all presets, Image sketch on and off, cleanup. `REPORT=1` only lists differences | 35 s |
 | `moonless` | `SITES=fixture,stream` | Contrast, protected content, image modes, isolation, cleanup | 30 s |
 | `slash` | `SITES=fracture,stream` | Standard slash gestures, cancellation, zoom, cleanup | 55 s |
 | `mugetsu` | `SITES=fracture` | Cinematic stages, edges, zoom, lifecycle | 45 s |
@@ -61,7 +62,7 @@ To watch a run, remove `--headless=new` and keep the window visible. A hidden wi
 | `themes.js`, `runtime.js`, `service-worker.js`, `popup.*` | All suites |
 | `manifest.json` | `themes`, or all suites if permissions or scripts change |
 | `settings.js`, `overlay.*`, `display.js`, `interaction.js` | `themes`, `interaction`, `visual` |
-| `sketchbook*` | `themes`, `sketchbook`, `conversation` |
+| `sketchbook*` | `themes`, `sketchbook`, `conversation`, `images` |
 | `moonless.js`, `moonless.css`, `moonless-graphics.js`, `moonless-input.js`, `moonless-settings.js` | `themes`, `moonless`, `slash`, `mugetsu` |
 | `moonless-slash.js`, `moonless-fracture.js`, `mugetsu.js` | `slash`, `mugetsu`, `moonless` |
 | Documentation only | None |
@@ -87,6 +88,24 @@ To watch a run, remove `--headless=new` and keep the window visible. A hidden wi
 | `tests/slash-art.mjs` | Renders slash artwork from a generated scene. Set `PHOTO` to a local JPEG |
 
 Other options: `RUN` names the output of `interaction` and `stability`. `CAPTURE=1` with `SITE=fixture` records Cyberpunk interactions. `PHOTO` replaces the fixture image. `BASELINE=1` compares against an older build.
+
+### Image diagnostic
+
+Use this when Sketchbook hides or changes a picture on a page that agents cannot open. It is read-only. It reports sizes, colors and styles, and never text, addresses, class names or labels.
+
+1. With Sketchbook **on**, right-click the missing picture and choose **Inspect**. Any element on or around the grey area works.
+2. Open the **Console**, paste the contents of `tests/image-diagnostic.js` and press Enter. Chrome may ask you to type `allow pasting` first.
+3. Run `sbImage($0)`.
+4. Turn Sketchbook **off** in the popup. Do not reload the page. Run `sbImage($0)` again. A table shows every difference between off and on.
+5. Run `copy(sbImageReport)` and paste the result into the task.
+
+| Result | Meaning |
+| --- | --- |
+| `Themed elements over the picture` above 0 | Something on top was given a background. See `overlapping` for its tag, `theme` and `backgroundColor` |
+| `picture.loaded` is false or `natural` is `0x0` | The picture has not loaded, so the theme is not the cause |
+| `picture.styles` differs between off and on | The picture itself is being changed |
+| `ancestors.…` differs in `opacity`, `filter`, `maskImage` or `mixBlendMode` | A container is hiding or altering it |
+| No differences | The cause is outside these styles. Report this too |
 
 ### Reading the results
 
@@ -158,7 +177,9 @@ Use a physical mouse and the unpacked extension in a normal browser. Reload the 
 1. In a signed-in conversation, activate each theme and check streaming Markdown, code blocks, tables, images, visualizations and the composer, in light and dark mode.
 2. For Sketchbook (SK-001), start in dark mode with Graphite:
    - Turn the overlay on **before** asking for a long code sample, and read the code while it streams.
-   - Check inline code, a table, a chart or other visualization, a generated image and a transparent image.
+   - Check inline code, a table, a chart or other visualization.
+   - **Images, with Image sketch off:** check an uploaded photo, a generated image, a transparent image and an image gallery or carousel. Open an image full size and close it. Point at an image so its buttons appear. Generate or upload one image while the overlay is on. Each should look the same as with the overlay off.
+   - If an image is missing, run the [image diagnostic](#image-diagnostic).
    - Watch the "thinking" text and the fading edges of scrolling areas.
    - Switch ChatGPT between dark and light mode with the overlay on. Everything should stay readable.
    - Repeat briefly with Clean and Rough. Note the preset and color scheme for anything missing or unreadable.

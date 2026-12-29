@@ -106,6 +106,8 @@ These are the limits in the current code. Change them deliberately and record th
 | Cyberpunk interaction canvas | 3.0 M backing pixels | `interaction.js` |
 | Sketchbook DOM batch | 5 ms, 300 elements | `sketchbook.js` `process` |
 | Sketchbook content check | 120 elements per island | `sketchbook-content.js` `readable` |
+| Sketchbook picture check | 6 ancestors, 24 pictures each, overlays up to 120 elements and 400 characters | `sketchbook.js` `overPicture`, `brief` |
+| Sketchbook picture cut-outs | 200 pictures, hit tests only at rest | `sketchbook.js` `shownArea`, `settle` |
 | Sketchbook outlines | 36 surfaces, 12 links | `sketchbook.js` `draw` |
 | Sketchbook pointer | 80 samples, 10 marks | `sketchbook-input.js` |
 | Sketchbook canvases | 2.4 M backing pixels each | `sketchbook-graphics.js` `size` |

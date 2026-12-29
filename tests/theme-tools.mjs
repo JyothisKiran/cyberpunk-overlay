@@ -95,6 +95,12 @@ async function exercise(p, enabled, limit = 10) {
     peak,
   };
 }
+// The first page a browser opens can stall for half a second, so count frames.
+const frames = (p, count = 30) => p.evaluate(count => new Promise(resolve => {
+  let n = 0;
+  requestAnimationFrame(function next() { if (++n < count) requestAnimationFrame(next); else resolve(true); });
+}), count);
+
 async function capture(p, name = "pencil") {
   const folder = join(evidence, name + "-frames");
   await mkdir(folder, { recursive: true });
@@ -130,4 +136,4 @@ async function capture(p, name = "pencil") {
   await writeFile(join(folder, "frames.json"), JSON.stringify(frames));
   console.log("Recorded", frames.length, "local fixture frames");
 }
-export { click, snapshot, ready, isolated, move, press, exercise, capture, timing };
+export { click, frames, snapshot, ready, isolated, move, press, exercise, capture, timing };

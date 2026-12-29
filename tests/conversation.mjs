@@ -2,7 +2,7 @@
 // embeds and images. Run it in both schemes because sites pair their colors
 // with their own background. THEME and SCHEMES narrow a run.
 import { browser, server, tab, closePopup, until, pause, evidence } from "./interaction.mjs";
-import { click, ready, snapshot } from "./theme-tools.mjs";
+import { click, frames, ready, snapshot } from "./theme-tools.mjs";
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -143,14 +143,14 @@ async function sketchbook(p, popup, scheme, result) {
     document.querySelector("#empty").append(token);
   });
   await p.waitFor(() => !document.querySelector("#promoted .tick").hasAttribute("data-sb-ink"));
-  await pause(120);
+  await frames(p);
   assert.deepEqual((await p.evaluate(textContrast)).filter(row => row.ratio < 4.5), [], "late content");
 
   // The other presets, then the site's own light and dark switch.
   for (const [profile, name] of [[1, "Clean"], [3, "Rough"], [2, "Graphite"]]) {
     await select(popup, p, profile);
     await p.waitFor(name => document.documentElement.dataset.sb === name, name);
-    await pause(250);
+    await frames(p);
     check(await measure(p), result.original, name);
   }
   const other = scheme === "dark" ? "light" : "dark";
@@ -181,7 +181,7 @@ async function run(scheme) {
     await p.waitFor(name => document.documentElement.dataset[name], marker);
     // The stream ends after about three seconds. Let the last tokens settle.
     await p.waitFor(() => document.querySelectorAll("#live span").length === 24);
-    await pause(400);
+    await frames(p);
     result.themed = await measure(p);
     if (!process.env.NO_CAPTURE) await snapshot(p, theme + "-" + scheme);
     if (theme === "sketchbook") {

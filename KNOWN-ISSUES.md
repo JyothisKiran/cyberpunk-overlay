@@ -17,7 +17,7 @@ Each defect separates what has been **confirmed** by a measurement or report fro
 
 **Suspected**
 - *Ambient glitch bursts.* They fit the on/off difference, but the ambient run is always the first page the test opens, so the two factors are mixed.
-- *First-page browser warm-up.* Some runs with **no theme active** also show gaps of 133–500 ms on the first page, and about 17 ms on the second. Part of the fixture result may come from the test itself.
+- *First-page browser warm-up.* Some runs with **no theme active** also show gaps of 133–500 ms on the first page, and about 17 ms on the second. During SK-001, two Sketchbook versions stalled for 483–600 ms on the first page and never beyond 33 ms on the next two. Part of the fixture result probably comes from the test itself.
 - *Compositor or GPU work.* This would explain gaps without long tasks. No GPU trace has been matched to a gap.
 
 **Proposed next step:** Run the fixture with ambient off first, then on, and repeat each after a warm-up page. If a gap still follows ambient effects, capture a compositor and GPU trace around it. Change the renderer only after that.
@@ -50,26 +50,36 @@ All 30 clicks in each run produced a response. The decorative ring appears withi
 
 ### SK-001: Sketchbook content rendering in authenticated ChatGPT
 
-**Status:** Cause confirmed and fixed on local fixtures. Not yet confirmed in a signed-in conversation.
+**Status:** Two causes confirmed and fixed on local fixtures. The text and chart fix passed the owner's check. The image fix awaits a new check.
 
-**Reported:** Markdown content, embedded visualizations and images may become invisible or render incorrectly in authenticated ChatGPT conversations. The preset and color scheme in use were not recorded.
+**Reported**
+1. Markdown, visualizations and images became invisible or rendered incorrectly. Fixed for text and charts in `f18742b`.
+2. After that fix, the owner still saw no images: ChatGPT in dark mode, Graphite, image transformation off. The image areas looked grey.
 
-**Confirmed cause:** Sites choose text and background colors as a pair. Sketchbook replaced only one of the two around content it leaves alone, mostly on dark pages.
-- *Background replaced, text kept:* light syntax colors, chart labels, embeds and transparent drawings ended up on light paper.
-- *Text replaced, background kept:* code blocks and inline chips with their own dark background inherited dark ink.
-- *Streaming:* tokens added to an existing code block were inked directly, because only the new element was checked and not its ancestors.
-- *Related cases:* containers with a fading mask were filled with solid graphite, gradient lettering became invisible, and light captions over pictures turned dark.
+**Cause 1, confirmed: half of a color pair was replaced.** Around content it leaves alone, Sketchbook changed only the text color or only the background. Restoring the missing color restored contrast.
 
-On the dark fixture, 19 text elements fell below 4.5:1 and graphics dropped to 1.2–1.7:1. Restoring only the missing color brought contrast back without any other change.
+**Cause 2, confirmed locally: something over the image became opaque.** The images themselves were intact. Of 17 inspected style properties, only `background-color` and `background-image` differed from the original page. Undoing one theme mark on the covering element brought the picture back in every case but one, where the page body itself was the cover.
+- Transparent click layers, tints, gradients, captions and toolbars over a picture received a paper surface (grey-beige).
+- An empty masked layer was filled with graphite (dark grey).
+- Transparent, unloaded or canvas layers over a picture received a dark backdrop. **`f18742b` introduced this one.**
+- A background that combined a gradient with a picture lost the picture.
+- Pictures with a negative z-index disappeared behind the opaque page body or panel.
+- Pictures using a `screen` blend washed out, because paper lay behind them.
 
-**Fix:** See [SKETCHBOOK.md](SKETCHBOOK.md#protected-content). It has no ChatGPT-specific rules. All fixture text now meets 4.5:1 in both schemes and all presets.
+On the affected version, 25 of 51 cases lost their picture on a dark page and 19 on a light one. With the fix, all 51 match the original within 3 of 255 color levels, except three that are partly transparent by design.
+
+**Not known:** which of these ChatGPT uses, because its signed-in pages were not accessible. If images are still missing there, run the [image diagnostic](docs/testing.md#image-diagnostic).
+
+**Fix:** See [SKETCHBOOK.md](SKETCHBOOK.md#protected-content). It has no ChatGPT-specific rules.
 
 **Remaining limits**
 - On dark sites, transparent images keep a dark backdrop, because their pixels are not read. A logo that would also suit paper gets one too.
-- Pictures taller than 90% of the window keep the old behavior, so light text over them can turn dark.
+- Fading or partly transparent pictures blend into paper instead of the site's own color.
+- While scrolling, grain can briefly show on a picture or be missing beside one. It settles within about 0.2 seconds.
+- Pictures taller than 90% of the window keep the old behavior for text over them.
 - A site that switches its scheme on a wrapper instead of `<html>` or `<body>` is not detected until the overlay is turned off and on.
 
-**Evidence:** `../cyberpunk-overlay-v1.3.4-evidence/sk-001/`
+**Evidence:** `../cyberpunk-overlay-v1.3.4-evidence/sk-001/` (`images-before/` and `images-after/` for cause 2)
 
 ### ML-004: Moonless content that becomes hard to read
 
