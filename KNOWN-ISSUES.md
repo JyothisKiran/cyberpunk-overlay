@@ -79,9 +79,9 @@ Dark pages are not affected. Image layouts have not been measured, because `test
 
 ### ML-004: Moonless content that becomes hard to read
 
-**Status:** Accepted and closed by the owner on 2026-12-30. Fixed on top of `c6d7c32`.
+**Status:** Accepted and closed by the owner on 2026-12-30. Fixed in `72abe71`.
 
-**Confirmed by the owner:** all 12 manual checks passed. Markdown, code blocks, charts, images, galleries, interactive visualizations and streaming content render correctly, as do light/dark switching, the Wikipedia fades and GitHub README content. The standard slash, Mugetsu and overlay cleanup also passed. No remaining failures were reported.
+**Confirmed by the owner:** all 12 manual checks passed, including signed-in ChatGPT with Abyss in light and dark mode. Markdown, code blocks, charts, images, galleries, interactive visualizations and streaming content render correctly, as do light/dark switching, the Wikipedia fades and GitHub README content. The standard slash, Mugetsu and overlay cleanup also passed. No remaining failures were reported.
 
 **Confirmed causes**
 1. **Wrong original color, depending on timing.** Moonless recognized a themed parent by its attribute, but attributes are written only at the end of a batch. Its own white ink could be stored as the site's text color, which left white text on light code blocks. Large pages always split batches. With forced small batches, 9 of 10 activations were wrong.
@@ -129,7 +129,7 @@ The totals differ slightly because the fixture gained samples between the runs a
 These are gaps in testing, not known defects.
 
 - Manual acceptance is pending for all three themes, Moonless Slash and Mugetsu Cinematic Mode (CY-003, SK-002, ML-001, ML-002, ML-003). The ML-004 check covered only part of the three Moonless lists.
-- No result is recorded for Cyberpunk or Moonless in an authenticated ChatGPT conversation (QA-001). Sketchbook has one, under SK-001. Automated visits reached only an anonymous shell or a verification page.
+- Cyberpunk has not been checked in an authenticated ChatGPT conversation. Sketchbook and Moonless have, except for the composer in both and streaming in Sketchbook (QA-001). Automated visits reached only an anonymous shell or a verification page.
 - Automated tests ran only on Chromium 159 for Windows (QA-002). Code uses recent features such as typed CSS `attr()` and `Uint8Array.toBase64`, but the manifest sets no minimum Chrome version (CORE-003).
 - Timings come from short samples of `requestAnimationFrame` intervals with synthetic input. They do not measure physical mouse latency, GPU presentation or long-term performance.
 

@@ -125,7 +125,8 @@ Use a physical mouse and the unpacked extension in a normal browser. Reload the 
 | Date | Task | Checked | Result |
 | --- | --- | --- | --- |
 | 2026-12-29 | SK-001 | Sketchbook in signed-in ChatGPT: text, charts and eight image checks, including image grids, carousels, hover states, full-size viewing, light/dark switching and dynamically loaded images | Passed, accepted by the owner. Browser version not recorded |
-| 2026-12-30 | ML-004 | Moonless, 12 checks: Markdown, code blocks, charts, images, galleries, interactive visualizations, streaming content, light/dark switching, Wikipedia fades, GitHub README content, the standard slash, Mugetsu and overlay cleanup | Passed, accepted by the owner. Browser version, preset and the site used for streaming not recorded |
+| 2026-12-30 | ML-004 | Moonless, 12 checks: Markdown, code blocks, charts, images, galleries, interactive visualizations, streaming content, light/dark switching, Wikipedia fades, GitHub README content, the standard slash, Mugetsu and overlay cleanup | Passed, accepted by the owner. Preset: Abyss. Browser version not recorded |
+| 2026-12-30 | QA-001, Moonless part | Signed-in ChatGPT with Abyss, in light and dark mode: Markdown, code blocks, charts, images, galleries, interactive visualizations, streaming content and light/dark switching. Checked as part of ML-004 | Passed, no defects reported. The composer was not reported. Browser version and image treatment not recorded |
 
 ### Every theme
 
@@ -198,5 +199,5 @@ Use a physical mouse and the unpacked extension in a normal browser. Reload the 
    - Watch the "thinking" text and the fading edges of scrolling areas.
    - Switch ChatGPT between dark and light mode with the overlay on. Everything should stay readable.
    - Repeat briefly with Clean and Rough. Note the preset and color scheme for anything missing or unreadable.
-3. For Moonless, start in **light** mode with Abyss. The same content passed under ML-004, but no ChatGPT result is recorded. Turn the overlay on in a long conversation, then scroll through all of it and check every code block. Repeat the streaming, chart, image, "thinking" text and light/dark checks above, with image treatment on **Original**.
+3. For Moonless, start in **light** mode with Abyss. These steps passed under ML-004 and are now a regression check, but the composer in step 1 is still pending. Turn the overlay on in a long conversation, then scroll through all of it and check every code block. Repeat the streaming, chart, image, "thinking" text and light/dark checks above, with image treatment on **Original**.
 4. Record results in words only. Do not save screenshots of the conversation.

@@ -230,7 +230,7 @@ Accepted and closed by the owner on 2026-12-29, after all eight image checks pas
 
 ## ML-004 — Moonless hard-to-read content
 
-Accepted and closed by the owner on 2026-12-30, after all 12 manual checks passed. The manifest stayed at 1.3.4. The fix was made on top of `c6d7c32`.
+Accepted and closed by the owner on 2026-12-30, after all 12 manual checks passed, including signed-in ChatGPT with Abyss in light and dark mode. The manifest stayed at 1.3.4. Fixed in `72abe71`.
 
 **Causes.** Six, confirmed on the unchanged theme independently of SK-001, and listed in `KNOWN-ISSUES.md`. The most serious depended on timing: on pages themed in several batches, Moonless stored its own white ink as the site's text color.
 

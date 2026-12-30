@@ -9,7 +9,7 @@ Finish manual acceptance of what is already built before adding features.
 - Mugetsu, Moonless Slash and the Moonless theme: ML-003, ML-002, ML-001
 - Sketchbook and Cyberpunk: SK-002, CY-003
 - Settings upgrade: CORE-001
-- Authenticated ChatGPT check for Cyberpunk and Moonless: QA-001. Sketchbook passed under SK-001.
+- Authenticated ChatGPT check: QA-001. Cyberpunk remains, plus a few items for Sketchbook and Moonless.
 
 ## Next: stabilization release
 

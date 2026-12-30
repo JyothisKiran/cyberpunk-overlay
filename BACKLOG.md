@@ -55,7 +55,7 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 - **Acceptance criteria:** Every Moonless theme step in the manual acceptance list passes, and the owner confirms.
 - **Files:** `moonless.js`, `moonless.css`, `moonless-graphics.js`, `moonless-input.js`
 - **Dependencies:** The ChatGPT step needs QA-001 access.
-- **Validation:** Implemented in v1.3.2. `tests/moonless.mjs` passed on both fixtures on 2026-12-29. The readability step passed under ML-004 on 2026-12-30. Presets, ink marks and image treatments are not confirmed.
+- **Validation:** Implemented in v1.3.2. `tests/moonless.mjs` passed on both fixtures on 2026-12-29. The readability step passed under ML-004 on 2026-12-30, with Abyss. Presets, ink marks and image treatments are not confirmed.
 
 ### ML-004: Moonless hard-to-read content
 
@@ -133,7 +133,10 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 - **Acceptance criteria:** Each theme's result is recorded with its preset, color scheme and any defects.
 - **Files:** None unless a defect is found.
 - **Dependencies:** Needs the owner's signed-in browser. Agents must not capture or store conversation content.
-- **Validation:** Incomplete. The owner confirmed Sketchbook text, charts and images on 2026-12-29 (SK-001). Cyberpunk has not been checked. Moonless passed streaming, chart, image and light/dark checks on 2026-12-30 (ML-004), but the report does not say whether that was in signed-in ChatGPT or which preset was used.
+- **Validation:** Incomplete. Owner results are in the [acceptance record](docs/testing.md#acceptance-record).
+  - **Moonless:** passed on 2026-12-30 with Abyss in light and dark mode, with no defects reported. The composer is pending.
+  - **Sketchbook:** text, charts and images passed on 2026-12-29 with Graphite, starting in dark mode (SK-001). Streaming and the composer were not named in the report and are pending.
+  - **Cyberpunk:** not checked.
 
 ### CORE-001: Settings upgrade acceptance
 
