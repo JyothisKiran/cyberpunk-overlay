@@ -1,6 +1,6 @@
 # Known issues
 
-Defects and limitations as of v1.3.4. Work status and acceptance criteria are in [BACKLOG.md](BACKLOG.md) under the same IDs.
+Defects and limitations as of v1.3.5. Work status and acceptance criteria are in [BACKLOG.md](BACKLOG.md) under the same IDs.
 
 Each defect separates what has been **confirmed** by a measurement or report from what is only **suspected**. Move a cause to confirmed only with evidence.
 
@@ -55,12 +55,12 @@ All 30 clicks in each run produced a response. The decorative ring appears withi
 **Confirmed** with `tests/conversation.mjs`
 - Text below an empty click layer or a light scrim is hidden, because the layer receives an opaque paper surface (contrast 1.8:1 and 1.6:1).
 - On dark pages, a fade drawn by a pseudo-element ends in a dark bar on paper.
-- On dark pages, a small icon with a fixed fill in the same color as the text stays light on paper (1.4:1). Sketchbook takes it for an icon that follows the text.
-- On light pages, a code block can lose its lighter paper after the site changes its classes, which lowers two token colors to 4.4:1.
+- On dark pages, a small icon with a fixed fill in the same color as the text stays light on paper (1.4:1). Sketchbook takes it for an icon that follows the text, because it judges the icon before the text around it is themed. When a batch ends just before the icon, or the icon is checked again later, the result is right.
+- On light pages, a code block can lose its lighter paper after the site changes its classes, which lowers two token colors to 4.4:1. This happened in 8 of 20 runs. When one batch contains both the block and its contents, `process()` in `sketchbook.js` clears the block's marks after it has already checked the block, and does not check it again. Checking it again fixed all 20 runs in a scratch copy.
 
 **Proposed next step:** Apply the Moonless approach: leave empty see-through layers alone, handle pseudo-element fades, and judge drawings after the text around them is themed.
 
-**Evidence:** `../cyberpunk-overlay-v1.3.4-evidence/ml-004/regression/sketchbook-conversation.json`
+**Evidence:** `../cyberpunk-overlay-v1.3.4-evidence/ml-004/regression/sketchbook-conversation.json`, and `core-004/logs/` for the timing runs
 
 ### CY-004: Cyberpunk keeps light-page content dark
 
@@ -79,7 +79,7 @@ Dark pages are not affected. Image layouts have not been measured, because `test
 
 ### ML-004: Moonless content that becomes hard to read
 
-**Status:** Accepted and closed by the owner on 2026-12-30. Fixed in `72abe71`.
+**Status:** Accepted and closed by the owner on 2026-12-30. Fixed in `72abe71`, included in v1.3.5.
 
 **Confirmed by the owner:** all 12 manual checks passed, including signed-in ChatGPT with Abyss in light and dark mode. Markdown, code blocks, charts, images, galleries, interactive visualizations and streaming content render correctly, as do light/dark switching, the Wikipedia fades and GitHub README content. The standard slash, Mugetsu and overlay cleanup also passed. No remaining failures were reported.
 
@@ -110,7 +110,7 @@ The totals differ slightly because the fixture gained samples between the runs a
 
 ### SK-001: Sketchbook content rendering in authenticated ChatGPT
 
-**Status:** Accepted and closed by the owner on 2026-12-29. Fixed in `f18742b` (text and charts) and `211b048` (images).
+**Status:** Accepted and closed by the owner on 2026-12-29. Fixed in `f18742b` (text and charts) and `211b048` (images), included in v1.3.5.
 
 **Confirmed in ChatGPT by the owner:** text, code and charts are readable. All eight image checks passed, including image grids, carousels, hover states, full-size viewing, light/dark switching and dynamically loaded images. No remaining image failures were reported.
 

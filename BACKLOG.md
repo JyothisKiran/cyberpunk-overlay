@@ -88,8 +88,8 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 - **Scope:** Fix text hidden below click layers and scrims, dark fade bars, icons with a fixed fill, and code contrast after class changes.
 - **Acceptance criteria:** The Sketchbook exceptions marked SK-003 in `tests/conversation.mjs` are removed and the suite passes. `tests/images.mjs` still passes.
 - **Files:** `sketchbook.js`, `sketchbook-content.js`, `sketchbook.css`, `tests/conversation.mjs`
-- **Dependencies:** None. ML-004 has working solutions to follow.
-- **Validation:** Confirmed on the fixture on 2026-12-29. Not started.
+- **Dependencies:** None. ML-004 has working solutions to follow. CORE-004 comes first, because both change `sketchbook.js`.
+- **Validation:** Confirmed on the fixture on 2026-12-29. The causes of the icon and code-block faults were confirmed on 2026-12-30. Not started.
 
 ## Cyberpunk
 
@@ -172,11 +172,11 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 
 ### CORE-004: Shared content protection
 
-- **Scope:** `sketchbook-content.js` and `moonless-content.js` solve the same problem with similar code. Consider one shared module before adding a third for CY-004.
-- **Acceptance criteria:** One implementation serves every theme that needs it, each theme keeps its own palette and rules, and all suites pass.
-- **Files:** `sketchbook-content.js`, `moonless-content.js`, `themes.js`
-- **Dependencies:** Best decided together with SK-003 and CY-004.
-- **Validation:** Not started.
+- **Scope:** Move the read-only helpers that Sketchbook and Moonless share into one file. Protection rules, marks, scheduling, cleanup and visual effects stay in the themes. Cyberpunk, SK-003 and CY-004 are not part of it. The approved design and sequence are in [docs/content-protection.md](docs/content-protection.md).
+- **Acceptance criteria:** Both themes use one copy of the helpers. With fixed batches, no element state or screenshot changes, and all suites pass. Existing discrepancies are documented, not fixed. The owner reviews Moonless before Sketchbook is migrated, and confirms both themes on a light and a dark page.
+- **Files:** `content-tools.js` (new), `sketchbook.js`, `sketchbook-content.js`, `moonless.js`, `moonless-content.js`, `themes.js`, `tests/trace.mjs` (new)
+- **Dependencies:** The owner's confirmation that v1.3.5 is committed.
+- **Validation:** Option 2 approved by the owner on 2026-12-30, after the investigation. A prototype outside the repository matched the current output and passed all suites. No production code changed.
 
 ## Documentation
 

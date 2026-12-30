@@ -1,6 +1,6 @@
 # DOM Overlay
 
-DOM Overlay is a Chrome extension that applies a reversible visual theme to the current tab. Version 1.3.4 includes three themes:
+DOM Overlay is a Chrome extension that applies a reversible visual theme to the current tab. Version 1.3.5 includes three themes:
 
 - **Cyberpunk:** neon contrast, CRT scanlines, glitches and click ripples that bend page content.
 - **Sketchbook:** paper grain, graphite outlines and pencil trails.
@@ -12,7 +12,7 @@ It uses Manifest V3 with plain JavaScript and CSS, and needs no build step. It r
 
 1. Keep the project files together and open `chrome://extensions`.
 2. Turn on **Developer mode**.
-3. Choose **Load unpacked** and select the folder containing `manifest.json`. To update an existing installation, click **Reload** on the extension card and refresh any open test tabs.
+3. Choose **Load unpacked** and select the folder containing `manifest.json`. To update an existing installation, click **Reload** on the extension card and refresh any open test tabs. Restarting Chrome is not enough, because it can keep running the old background script, and themes may then fail to turn on.
 4. Pin **DOM Overlay** in the Extensions menu for quick access.
 
 ## Use

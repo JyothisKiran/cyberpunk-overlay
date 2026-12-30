@@ -69,7 +69,7 @@ To watch a run, remove `--headless=new` and keep the window visible. A hidden wi
 
 ### Things to know
 
-- **Run one suite at a time.** Most scripts load fixtures from the fixed port 9352, and each run starts its own server there.
+- **Run one suite at a time.** Most scripts load fixtures from the fixed port 9352, and each run starts its own server there. `mugetsu` can also fail when another browser is busy, probably because it polls for stages as short as 100 ms. Repeat a failed run alone before treating it as a defect.
 - **Set the local option.** Without it, most suites also visit Wikipedia, GitHub and ChatGPT. `interaction` uses `SITE`, and the others use `SITES`.
 - **Do not edit extension files while a suite runs.** The browser reads them at every activation.
 - **Set `OUTPUT` outside the repository.** The default is a `results` folder inside it.

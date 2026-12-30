@@ -1,6 +1,6 @@
 # Development log (archive)
 
-Checkpoints from v1.2.2 to v1.3.4, kept verbatim. Search for the section a task needs instead of reading the whole file. "Next action" lines here are historical. The live checkpoint is [DEVELOPMENT-STATUS.md](../DEVELOPMENT-STATUS.md).
+Checkpoints from v1.2.2 to v1.3.5. Those up to v1.3.4 are kept verbatim. Search for the section a task needs instead of reading the whole file. "Next action" lines here are historical. The live checkpoint is [DEVELOPMENT-STATUS.md](../DEVELOPMENT-STATUS.md).
 
 When a task finishes, append its condensed checkpoint at the end under a `## vX.Y.Z — Title` heading.
 
@@ -248,3 +248,13 @@ Accepted and closed by the owner on 2026-12-30, after all 12 manual checks passe
 SK-003, CY-004 and CORE-004 were found along the way.
 
 **Evidence:** `../cyberpunk-overlay-v1.3.4-evidence/ml-004/`
+
+## v1.3.5 — Maintenance release
+
+Prepared on 2026-12-30 on top of `03733bf`, for the owner to review and commit. It ships the accepted SK-001 and ML-004 fixes. Compared with v1.3.4 (`3520d03`), only Sketchbook, Moonless, their file lists in `themes.js` and the version number changed. Cyberpunk, the settings models, runtime, service worker, popup logic and permissions are the same.
+
+**Results.** Headless Chromium 159.0.8154.6 on Windows, on the release files. All 11 local suite runs passed. Most ran two at a time, with `mugetsu` and `interaction` alone. `mugetsu` had failed twice beside other browsers, once waiting for the charging stage and once for the 100 ms blackout. The suspected cause is a test that polls too slowly on a busy machine: eight holds recorded inside the page went through every stage, and the Mugetsu code is unchanged since v1.3.4.
+
+**Upgrade from v1.3.4.** Custom settings in all three themes, plus an unknown theme record, stayed identical. All themes turned on and off cleanly after **Reload** on the extensions page. Without Reload, two browser restarts still ran the v1.3.4 service worker with the new files, so Moonless could not turn on. Chrome causes this, not the release, and `README.md` tells users to press Reload.
+
+**Evidence:** `../cyberpunk-overlay-v1.3.5-evidence/release/`

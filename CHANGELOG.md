@@ -2,7 +2,9 @@
 
 Release history of DOM Overlay. Dates are commit dates. Detailed checkpoints from v1.2.2 onward are in [docs/development-log.md](docs/development-log.md).
 
-## Unreleased
+## 1.3.5 — 2026-12-30
+
+Maintenance release with readability fixes for Sketchbook and Moonless. It adds no features, settings or permissions, and saved settings carry over unchanged.
 
 - Fixed code, charts, embeds, transparent images and fading or gradient text that became unreadable in Sketchbook, mainly on dark pages (SK-001).
 - Fixed images that disappeared behind grey or beige areas in Sketchbook. With Image sketch off, pictures no longer get paper grain or pencil strokes (SK-001).
