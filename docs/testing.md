@@ -51,8 +51,8 @@ To watch a run, remove `--headless=new` and keep the window visible. A hidden wi
 | `interaction` | `SITE=fixture` | Cyberpunk trail, ripples, presets, reduced motion, timing | 35 s |
 | `visual` | none | Cyberpunk ripple displacement on a grid. `ZOOM=1` checks zoom instead | 10 s |
 | `sketchbook` | `SITES=fixture,stream` | Presets, previews, layout stability, cleanup, timing | 30 s |
-| `conversation` | none | Readability of Markdown, streaming code, charts, embeds and images on light and dark pages. Checks Sketchbook by default. `THEME=moonless` or `THEME=cyberpunk` only reports | 20 s |
-| `images` | none | Sketchbook picture pixels against the original in 51 layouts, late and lazy images, carousels, all presets, Image sketch on and off, cleanup. `REPORT=1` only lists differences | 35 s |
+| `conversation` | none, and `THEME=moonless` | Readability of Markdown, streaming code, charts, embeds, images, fades and click layers on light and dark pages, plus a long page. Asserts Sketchbook (default) and Moonless. `THEME=cyberpunk` only reports | 35 s each |
+| `images` | none, and `THEME=moonless` | Picture pixels against the original in 51 layouts, late and lazy images, carousels, all presets, image treatment on and off, cleanup. `REPORT=1` only lists differences | 35 s each |
 | `moonless` | `SITES=fixture,stream` | Contrast, protected content, image modes, isolation, cleanup | 30 s |
 | `slash` | `SITES=fracture,stream` | Standard slash gestures, cancellation, zoom, cleanup | 55 s |
 | `mugetsu` | `SITES=fracture` | Cinematic stages, edges, zoom, lifecycle | 45 s |
@@ -63,7 +63,7 @@ To watch a run, remove `--headless=new` and keep the window visible. A hidden wi
 | `manifest.json` | `themes`, or all suites if permissions or scripts change |
 | `settings.js`, `overlay.*`, `display.js`, `interaction.js` | `themes`, `interaction`, `visual` |
 | `sketchbook*` | `themes`, `sketchbook`, `conversation`, `images` |
-| `moonless.js`, `moonless.css`, `moonless-graphics.js`, `moonless-input.js`, `moonless-settings.js` | `themes`, `moonless`, `slash`, `mugetsu` |
+| `moonless.js`, `moonless-content.js`, `moonless.css`, `moonless-graphics.js`, `moonless-input.js`, `moonless-settings.js` | `themes`, `moonless`, `slash`, `mugetsu`, and `conversation` and `images` with `THEME=moonless` |
 | `moonless-slash.js`, `moonless-fracture.js`, `mugetsu.js` | `slash`, `mugetsu`, `moonless` |
 | Documentation only | None |
 
@@ -71,6 +71,7 @@ To watch a run, remove `--headless=new` and keep the window visible. A hidden wi
 
 - **Run one suite at a time.** Most scripts load fixtures from the fixed port 9352, and each run starts its own server there.
 - **Set the local option.** Without it, most suites also visit Wikipedia, GitHub and ChatGPT. `interaction` uses `SITE`, and the others use `SITES`.
+- **Do not edit extension files while a suite runs.** The browser reads them at every activation.
 - **Set `OUTPUT` outside the repository.** The default is a `results` folder inside it.
 - **Change `CDP_PORT` if a port is busy.** Older instructions used 9351, and a browser left over from an earlier session may still hold it. Do not stop a browser you did not start.
 - **`NO_CAPTURE=1`** skips screenshots in `moonless`. In `mugetsu` it also ends the fixture run before the split, edge, zoom and lifecycle checks, so leave it unset for a full run.
@@ -124,6 +125,7 @@ Use a physical mouse and the unpacked extension in a normal browser. Reload the 
 | Date | Task | Checked | Result |
 | --- | --- | --- | --- |
 | 2026-12-29 | SK-001 | Sketchbook in signed-in ChatGPT: text, charts and eight image checks, including image grids, carousels, hover states, full-size viewing, light/dark switching and dynamically loaded images | Passed, accepted by the owner. Browser version not recorded |
+| 2026-12-30 | ML-004 | Moonless, 12 checks: Markdown, code blocks, charts, images, galleries, interactive visualizations, streaming content, light/dark switching, Wikipedia fades, GitHub README content, the standard slash, Mugetsu and overlay cleanup | Passed, accepted by the owner. Browser version, preset and the site used for streaming not recorded |
 
 ### Every theme
 
@@ -152,6 +154,13 @@ Use a physical mouse and the unpacked extension in a normal browser. Reload the 
 1. Compare Silent, Abyss and Awakened on the same page.
 2. Click several times in one spot. Each ink mark should fade independently, and the page should stay still.
 3. Try each image treatment and compare it with **Original**.
+4. Readability, with Abyss and **Original** images. This step passed under ML-004 and is now a regression check. Repeat it after changing `moonless.js`, `moonless-content.js` or `moonless.css`. Try a light site first, because most of these problems only showed there:
+   - On Wikipedia, wait a second after turning the overlay on. The bottom edges of both side menus should fade into black, with no white bars. Check photos, diagrams, formulas and the logo.
+   - On a long GitHub README, check code blocks, inline code, badges and pictures from top to bottom.
+   - Point at pictures that show buttons or captions, and open a gallery or carousel. No picture should turn black or grey.
+   - Open a menu and a dialog. The page behind a dialog should be dimmed, not hidden.
+   - Repeat one page in dark mode, then briefly with Silent and Awakened.
+   - Try Moonless Slash and Mugetsu once on a page with photos.
 
 ### Moonless Slash (ML-002)
 
@@ -189,4 +198,5 @@ Use a physical mouse and the unpacked extension in a normal browser. Reload the 
    - Watch the "thinking" text and the fading edges of scrolling areas.
    - Switch ChatGPT between dark and light mode with the overlay on. Everything should stay readable.
    - Repeat briefly with Clean and Rough. Note the preset and color scheme for anything missing or unreadable.
-3. Record results in words only. Do not save screenshots of the conversation.
+3. For Moonless, start in **light** mode with Abyss. The same content passed under ML-004, but no ChatGPT result is recorded. Turn the overlay on in a long conversation, then scroll through all of it and check every code block. Repeat the streaming, chart, image, "thinking" text and light/dark checks above, with image treatment on **Original**.
+4. Record results in words only. Do not save screenshots of the conversation.

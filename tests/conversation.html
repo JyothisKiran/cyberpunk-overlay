@@ -4,12 +4,12 @@
 <title>Conversation fixture</title>
 <link rel="stylesheet" href="/conversation.css">
 <script defer src="/conversation.js"></script>
-<header id="top"><button type="button" id="menu" aria-label="Menu"><svg id="icon" width="20" height="20" viewBox="0 0 20 20"><path d="M2 5H18M2 10H18M2 15H18" stroke="currentColor" stroke-width="2"/></svg></button> Conversation</header>
+<header id="top"><button type="button" id="menu" aria-label="Menu"><svg id="solidIcon" width="20" height="20" viewBox="0 0 20 20"><path class="solid" d="M3 3H17V17H3Z"/></svg><svg id="icon" width="20" height="20" viewBox="0 0 20 20"><path d="M2 5H18M2 10H18M2 15H18" stroke="currentColor" stroke-width="2"/></svg></button> Conversation</header>
 <main>
   <article id="markdown">
     <h2>Field report</h2>
     <p id="body">Markdown with <strong>bold text</strong>, <em>emphasis</em> and a <a href="#code">link</a>.</p>
-    <p>Inline <code id="chip">chip()</code>, <code id="tinted">tinted()</code> and <code id="plain">plain()</code> code.</p>
+    <p>Inline <code id="chip">chip()</code>, <code id="tinted">tinted()</code> and <code id="plain">plain()</code> and <code id="modern">modern()</code> code.</p>
     <ul><li>First item</li><li>Second item with <kbd id="key">Ctrl</kbd></li></ul>
     <blockquote>A quoted remark</blockquote>
     <table><thead><tr><th>Station</th><th>Delay</th></tr></thead><tbody><tr><td>North</td><td>12 ms</td></tr></tbody></table>
@@ -37,12 +37,19 @@ plain identifiers here</code></div></pre>
   <article id="images">
     <img id="photo" src="/landscape" alt="Mountain lake" width="320" height="160">
     <img id="drawing" src="/drawing.svg" alt="Line drawing" width="320" height="120">
+    <img id="sketch" src="/sketch.svg" alt="Dark line drawing" width="320" height="120">
     <div id="cover" class="cover"><h3>Cover title</h3><p>Text over a picture</p></div>
   </article>
   <article id="status">
     <div id="fade" class="fade"><p>Content inside a fading scroller</p></div>
     <p><span id="shimmer" class="shimmer">Working on it</span></p>
     <p><span class="mask" id="glyph"></span> Masked icon</p>
+  </article>
+  <article id="veils">
+    <div class="veiled" id="veilElement"><p>Text below a fading layer</p><div class="veil"></div></div>
+    <div class="veiled after" id="veilPseudo"><p>Text below a fading edge</p></div>
+    <div class="veiled" id="veilButton"><p>Text below a click layer</p><button type="button" class="stretch" aria-label="Open"></button></div>
+    <div class="veiled" id="veilScrim"><p>Text below a light scrim</p><div class="scrim"></div></div>
   </article>
   <article id="own"><div class="paper"><p>A light card</p><pre id="light"><span class="dim">const</span> x = 1;</pre></div></article>
 </main>

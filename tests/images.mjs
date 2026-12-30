@@ -1,5 +1,6 @@
-// Compares rendered image pixels with and without Sketchbook. The images are
-// flat color patterns, so a covered, removed or filtered picture cannot pass.
+// Compares rendered image pixels with and without a theme. The images are flat
+// color patterns, so a covered, removed or filtered picture cannot pass.
+// THEME is sketchbook (default) or moonless.
 // REPORT=1 only lists differences, which helps when checking another version.
 import { browser, server, tab, closePopup, until, pause, evidence } from "./interaction.mjs";
 import { click, frames, ready, snapshot } from "./theme-tools.mjs";
@@ -9,7 +10,14 @@ import { join } from "node:path";
 
 const url = "http://127.0.0.1:9352/images.html";
 const report = {};
-// These pictures are partly transparent by design, so paper shows through.
+const theme = process.env.THEME || "sketchbook";
+// The root attribute, then preset positions in the popup. The default comes first.
+const { key, presets: [base, ...others], surface, strongest } = {
+  sketchbook: { key: "sb", presets: [[2, "Graphite"], [1, "Clean"], [3, "Rough"]], surface: ["aged", "paper"], strongest: "Rough" },
+  moonless: { key: "ml", presets: [[2, "Abyss"], [1, "Silent"], [3, "Awakened"]], surface: ["ash", "shadow"], strongest: "Awakened" },
+}[theme];
+const moonless = theme === "moonless";
+// These pictures are partly transparent by design, so the theme shows through.
 const translucent = new Set(["opacity", "masked", "maskedImage"]);
 
 // Average 9 × 9 pixels in the middle of each color quadrant.
@@ -25,12 +33,22 @@ async function samplePixels(data, boxes) {
   })]));
 }
 
-async function colors(p, selector = ".case") {
+// Moonless shades the window edges with ink on purpose. Lift those layers to
+// compare the pictures themselves. `ambient` keeps them.
+const lift = up => {
+  const layers = window.lifted ??= [];
+  if (up) for (const node of document.querySelectorAll("html > [data-ml-layer=brush], html > [data-ml-layer=smoke]")) layers.push(node), node.remove();
+  else for (const node of layers.splice(0)) document.documentElement.append(node);
+};
+
+async function colors(p, selector = ".case", ambient = false) {
+  if (moonless && !ambient) await p.evaluate(lift, true);
   const boxes = await p.evaluate(selector => [...document.querySelectorAll(selector)].map(el => {
     const r = el.getBoundingClientRect();
     return [el.id, r.x, r.y];
   }), selector);
   const { data } = await p.send("Page.captureScreenshot", { format: "png" });
+  if (moonless && !ambient) await p.evaluate(lift, false);
   return p.evaluate(samplePixels, data, boxes);
 }
 
@@ -40,9 +58,10 @@ function differences(before, after) {
     color.map((v, c) => Math.abs(v - before[id][i][c]))))]));
 }
 
-const allowed = id => (translucent.has(id) ? 60 : 3);
-function check(before, after, label) {
-  const changed = Object.entries(differences(before, after)).filter(([id, value]) => value > allowed(id));
+// Pictures fade into paper or into black, which differ by more on a light page.
+const allowed = id => (translucent.has(id) ? (moonless ? 80 : 60) : 3);
+function check(before, after, label, limit = allowed) {
+  const changed = Object.entries(differences(before, after)).filter(([id, value]) => value > limit(id));
   for (const [id, value] of changed) console.log("  ", label, id.padEnd(20), value, JSON.stringify(before[id][0]), "->", JSON.stringify(after[id][0]));
   if (!process.env.REPORT) assert.deepEqual(changed, [], label);
   return changed.length;
@@ -50,7 +69,7 @@ function check(before, after, label) {
 
 async function preset(p, popup, index, name) {
   await click(popup, "#profiles button:nth-child(" + index + ")");
-  await p.waitFor(name => document.documentElement.dataset.sb === name, name);
+  await p.waitFor((key, name) => document.documentElement.dataset[key] === name, key, name);
   await frames(p);
 }
 
@@ -73,7 +92,16 @@ const box = id => {
 };
 const touch = (a, b) => a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1;
 
-const marks = () => [...document.querySelectorAll("*")].flatMap(el => el.getAttributeNames()).filter(name => name.startsWith("data-sb")).length;
+const marks = key => [...document.querySelectorAll("*")].flatMap(el => el.getAttributeNames()).filter(name => name.startsWith("data-" + key)).length;
+
+// Turn the optional image treatment on or off in the popup.
+async function treatment(p, popup, on) {
+  if (moonless) {
+    await popup.e('(()=>{const s=document.querySelector("#imageMode");s.value="' + (on ? "grayscale" : "original") + '";s.dispatchEvent(new Event("change"))})()');
+  } else if (await popup.e('document.querySelector("#images").checked') !== on) await click(popup, "#images");
+  await p.waitFor((key, on) => Boolean(document.querySelector("[data-" + key + "-photo]")) === on, key, on);
+  await frames(p);
+}
 
 async function run(scheme) {
   const p = await tab(url, scheme);
@@ -88,30 +116,32 @@ async function run(scheme) {
       original[value] = await colors(p);
     }
     const popup = await ready(p);
-    await click(popup, "[data-theme=sketchbook]");
-    await until(() => popup.e('themeId==="sketchbook" && !busy'));
-    await click(popup, "#profiles button:nth-child(2)");
+    await click(popup, "[data-theme=" + theme + "]");
+    await until(() => popup.e('themeId==="' + theme + '" && !busy'));
     await click(popup, "#toggle");
-    await p.waitFor(() => document.documentElement.dataset.sb === "Graphite");
-    await frames(p);
+    await preset(p, popup, ...base);
     const themed = await colors(p);
-    if (!process.env.NO_CAPTURE) await snapshot(p, "images-" + scheme);
+    if (!process.env.NO_CAPTURE) await snapshot(p, theme + "-images-" + scheme);
     // The lazy background is still a themed placeholder at this point.
     delete themed.lazyBackground;
     result.differences = differences(original[scheme], themed);
-    result.changed = check(original[scheme], themed, "Graphite");
+    result.changed = check(original[scheme], themed, base[1]);
     console.log(scheme, "cases", Object.keys(themed).length, "changed", result.changed);
     if (process.env.REPORT) return closePopup(popup);
+    // The ink shading may darken pictures near the edge, but never hide them.
+    if (moonless) check(original[scheme], await colors(p, ".grid:first-child .case:not(#lazyBackground)", true), "with ink shading",
+      id => (translucent.has(id) ? 110 : 60));
 
     // Decorations: a covering button keeps no surface, an ordinary one does.
-    assert.equal(await p.evaluate(() => document.querySelector("#overButton button").hasAttribute("data-sb-surface")), false);
-    assert.equal(await p.evaluate(() => document.querySelector("#button button").getAttribute("data-sb-surface")), "aged");
+    const surfaceOf = selector => p.evaluate((selector, key) => document.querySelector(selector).getAttribute("data-" + key + "-surface"), selector, key);
+    assert.equal(await surfaceOf("#overButton button"), null);
+    assert.equal(await surfaceOf("#button button"), surface[0]);
 
     for (const id of ["stickyBar", "composer"]) {
-      assert.equal(await p.evaluate(id => document.getElementById(id).getAttribute("data-sb-surface"), id), "paper", id);
+      assert.equal(await surfaceOf("#" + id), surface[1], id);
     }
-    // Grain stays on everything that is not a visible picture.
-    for (const y of [0, 60]) {
+    // Paper grain stays on everything that is not a visible picture.
+    for (const y of moonless ? [] : [0, 60]) {
       await p.evaluate(y => { document.querySelector(".feed").scrollTop = y; }, y);
       await frames(p);
       const holes = await p.evaluate(cutOuts);
@@ -123,9 +153,12 @@ async function run(scheme) {
       const scene = await p.evaluate(box, "scene");
       assert.ok(holes.some(hole => touch(hole, scene)), "The scrolled picture is kept clear");
     }
-    const found = (await diagnostic(p)).on;
+    if (moonless) await p.evaluate(() => document.querySelector(".feed").scrollTo({ top: 60, behavior: "instant" }));
+    const found = moonless ? null : (await diagnostic(p)).on;
+    if (found) {
     assert.equal(found.picture.natural, "320x200");
     assert.deepEqual([found.overlapping[0].tag, found.overlapping[0].covers], ["button", "100%"]);
+    }
 
     // Pictures that arrive after activation, in the steps a page really uses.
     await p.evaluate(() => window.addLate());
@@ -143,22 +176,21 @@ async function run(scheme) {
     await p.evaluate(() => document.querySelector(".track").scrollTo({ left: 0, behavior: "instant" }));
 
     // Every preset with the image treatment off, then on, then off again.
-    for (const [index, name] of [[1, "Clean"], [3, "Rough"]]) {
+    for (const [index, name] of others) {
       await preset(p, popup, index, name);
-      if (name === "Rough") {
-        const treated = await p.evaluate(() => [...document.querySelectorAll("[data-sb-photo]")].map(el => el.closest(".case").id));
+      if (name === strongest) {
+        await treatment(p, popup, true);
+        const treated = await p.evaluate(key => [...document.querySelectorAll("[data-" + key + "-photo]")].map(el => el.closest(".case").id), key);
         assert.ok(treated.includes("picture") && treated.includes("figure") && !treated.includes("plain"), treated.join());
         const toned = await colors(p, "#picture, #plain");
         const spread = Math.max(...toned.picture[0]) - Math.min(...toned.picture[0]);
         assert.ok(spread < 60, "The image treatment still removes color, spread " + spread);
-        check({ plain: original[scheme].plain }, { plain: toned.plain }, "untreated image in Rough");
-        await click(popup, "#images");
-        await p.waitFor(() => !document.querySelector("[data-sb-photo]"));
-        await frames(p);
+        check({ plain: original[scheme].plain }, { plain: toned.plain }, "untreated image in " + name);
+        await treatment(p, popup, false);
       }
       check(original[scheme], await colors(p, ".grid:first-child .case:not(#lazyBackground), .gallery .case"), name);
     }
-    await preset(p, popup, 2, "Graphite");
+    await preset(p, popup, ...base);
 
     // The site changes between light and dark while the overlay is on.
     for (const value of [other, scheme]) {
@@ -172,10 +204,10 @@ async function run(scheme) {
     await until(() => popup.e('document.querySelector("#toggle").getAttribute("aria-checked")==="false"'));
     await closePopup(popup);
     await pause(200);
-    assert.ok((await diagnostic(p)).off, "The diagnostic also describes the page without the theme");
+    if (!moonless) assert.ok((await diagnostic(p)).off, "The diagnostic also describes the page without the theme");
     const restored = differences(original[scheme], await colors(p, ".grid:first-child .case:not(#lazyBackground), .gallery .case"));
     assert.ok(Object.values(restored).every(value => value === 0), JSON.stringify(restored));
-    assert.equal(await p.evaluate(marks), 0);
+    assert.equal(await p.evaluate(marks, key), 0);
     assert.deepEqual(p.pageErrors, []);
     result.checks = "passed";
     console.log("PASS", scheme, "late images, carousel, presets, treatment on and off, site switching and restoration");
@@ -195,7 +227,7 @@ try {
     }
   }
 } finally {
-  await writeFile(join(evidence, "images.json"), JSON.stringify(report, null, 2));
+  await writeFile(join(evidence, theme + "-images.json"), JSON.stringify(report, null, 2));
   browser.close();
   server.close();
   process.exit(process.exitCode || 0);

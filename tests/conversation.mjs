@@ -10,8 +10,17 @@ import { join } from "node:path";
 const url = "http://127.0.0.1:9352/conversation.html";
 const theme = process.env.THEME || "sketchbook";
 const marker = { sketchbook: "sb", moonless: "ml", cyberpunk: "cyberpunkDomOverlay" }[theme];
-const graphics = ["vector", "adaptive", "raster", "stacked", "labelled", "embed", "photo", "drawing", "cover"];
+const graphics = ["vector", "adaptive", "raster", "stacked", "labelled", "embed", "photo", "drawing", "sketch", "cover", "solidIcon"];
 const report = {};
+// Content in `untouched` follows the text around it and must keep the theme's own
+// look. Presets start with the default.
+const { presets, prefix, untouched } = {
+  sketchbook: { prefix: "data-sb", presets: [[2, "Graphite"], [1, "Clean"], [3, "Rough"]],
+    untouched: ["plain", "key", "formula", "bare", "adaptive", "icon", "light"] },
+  moonless: { prefix: "data-ml", presets: [[2, "Abyss"], [1, "Silent"], [3, "Awakened"]], untouched: ["plain", "key", "formula", "bare", "adaptive", "icon"] },
+}[theme] ?? {};
+// SK-003: an icon with a fixed fill in the text color stays light on paper.
+const known = theme === "sketchbook" ? ["solidIcon"] : [];
 
 // Contrast of each text element against the backgrounds that really paint
 // behind it. Text over a picture is left to the pixel check.
@@ -88,18 +97,48 @@ async function graphicContrast(p) {
   return result;
 }
 
+// What a person sees below fades and click layers: the contrast of the text line
+// and the tone of the strip where a fade has reached the page color.
+async function veils(p) {
+  const result = {};
+  for (const id of ["veilElement", "veilPseudo", "veilButton", "veilScrim"]) {
+    const box = await p.evaluate(id => {
+      const r = document.getElementById(id).getBoundingClientRect();
+      return { x: r.x, y: r.y, width: 200, scale: 1 };
+    }, id);
+    const line = await p.send("Page.captureScreenshot", { format: "png", clip: { ...box, height: 14 } });
+    const strip = await p.send("Page.captureScreenshot", { format: "png", clip: { ...box, y: box.y + 48, height: 8 } });
+    result[id] = { contrast: await p.evaluate(pixelContrast, line.data), tone: await p.evaluate(meanTone, strip.data) };
+  }
+  return result;
+}
+async function meanTone(data) {
+  const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))]));
+  const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
+  ctx.drawImage(bitmap, 0, 0);
+  const { data: px } = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+  let sum = 0;
+  for (let i = 0; i < px.length; i += 4) sum += px[i] + px[i + 1] + px[i + 2];
+  return Math.round(sum / px.length * 4 / 3);
+}
+
 async function measure(p) {
   const text = await p.evaluate(textContrast);
   return { failures: text.filter(row => row.ratio < 4.5), lowest: Math.min(...text.map(row => row.ratio)),
-    texts: text.length, graphics: await graphicContrast(p) };
+    texts: text.length, graphics: await graphicContrast(p), veils: await veils(p) };
 }
 
 // Themed text must reach 4.5:1. A graphic must stay visible if the site drew it
 // for this scheme. The embed and drawing suit only dark pages.
 function check(result, original, label) {
   assert.deepEqual(result.failures, [], label + " text");
+  // SK-003 covers the same layers in Sketchbook.
+  if (theme === "moonless") for (const [id, { contrast, tone }] of Object.entries(result.veils)) {
+    assert.ok(contrast >= 4.5, label + " " + id + " hides its text, " + contrast);
+    assert.ok(tone < 60, label + " " + id + " ends in a light bar, " + tone);
+  }
   for (const [id, before] of Object.entries(original.graphics)) {
-    if (before >= 3) assert.ok(result.graphics[id] >= 3, label + " " + id + " " + before + " -> " + result.graphics[id]);
+    if (before >= 3 && !known.includes(id)) assert.ok(result.graphics[id] >= 3, label + " " + id + " " + before + " -> " + result.graphics[id]);
   }
 }
 
@@ -114,16 +153,15 @@ const boxes = () => [...document.querySelectorAll("main *")].filter(el => !el.cl
   return [el.localName, el.id, ...[r.x, r.y, r.width, r.height].map(v => Math.round(v * 10) / 10)].join(" ");
 });
 
-async function sketchbook(p, popup, scheme, result) {
+async function protection(p, popup, scheme, result) {
   const own = name => p.evaluate(name => [...document.querySelectorAll(name)].map(el => el.id), name);
-  // Content that already adapts to ink and paper is left alone.
-  const protectedIds = await own("[data-sb-source], [data-sb-backdrop]");
-  for (const id of ["plain", "key", "formula", "bare", "adaptive", "icon", "light"]) {
-    assert.ok(!protectedIds.includes(id), id + " should keep the paper look");
-  }
-  if (scheme === "light") assert.deepEqual(protectedIds.filter(id => id && id !== "cover"), []);
+  const kept = "[" + prefix + "-source], [" + prefix + "-backdrop]", ink = prefix + "-ink";
+  // Content that already adapts to the theme is left alone.
+  const protectedIds = await own(kept);
+  for (const id of untouched) assert.ok(!protectedIds.includes(id), id + " should keep the theme's look");
+  if (scheme === "light" && theme === "sketchbook") assert.deepEqual(protectedIds.filter(id => id && id !== "cover"), []);
   const inked = "pre *, code *, svg *, [role=img] *";
-  assert.equal(await p.evaluate(inked => [...document.querySelectorAll(inked)].filter(el => el.hasAttribute("data-sb-ink")).length, inked), 0,
+  assert.equal(await p.evaluate((inked, ink) => [...document.querySelectorAll(inked)].filter(el => el.hasAttribute(ink)).length, inked, ink), 0,
     "Streamed tokens keep their own colors");
 
   // Content can arrive or change its role after activation.
@@ -133,7 +171,7 @@ async function sketchbook(p, popup, scheme, result) {
     late.innerHTML = '<div id="promoted"><span class="tick">Late chart</span></div><pre id="empty"></pre>';
     document.querySelector("#charts").append(late);
   });
-  await p.waitFor(() => document.querySelector("#promoted .tick").hasAttribute("data-sb-ink"));
+  await p.waitFor(ink => document.querySelector("#promoted .tick").hasAttribute(ink), ink);
   await p.evaluate(() => {
     document.querySelector("#promoted").setAttribute("role", "img");
     document.querySelector("#empty").append("bare text ");
@@ -142,14 +180,22 @@ async function sketchbook(p, popup, scheme, result) {
     token.textContent = "late";
     document.querySelector("#empty").append(token);
   });
-  await p.waitFor(() => !document.querySelector("#promoted .tick").hasAttribute("data-sb-ink"));
+  await p.waitFor(ink => !document.querySelector("#promoted .tick").hasAttribute(ink), ink);
   await frames(p);
   assert.deepEqual((await p.evaluate(textContrast)).filter(row => row.ratio < 4.5), [], "late content");
 
+  // Sites touch classes all the time. That must not undo anything. In Sketchbook
+  // a code block on a light page still slips to 4.4:1 (SK-003).
+  if (theme === "moonless") {
+    await p.evaluate(() => document.querySelectorAll("main *").forEach(el => el.classList.add("seen")));
+    await frames(p);
+    check(await measure(p), result.original, "after class changes");
+  }
+
   // The other presets, then the site's own light and dark switch.
-  for (const [profile, name] of [[1, "Clean"], [3, "Rough"], [2, "Graphite"]]) {
+  for (const [profile, name] of [...presets.slice(1), presets[0]]) {
     await select(popup, p, profile);
-    await p.waitFor(name => document.documentElement.dataset.sb === name, name);
+    await p.waitFor((marker, name) => document.documentElement.dataset[marker] === name, marker, name);
     await frames(p);
     check(await measure(p), result.original, name);
   }
@@ -160,7 +206,8 @@ async function sketchbook(p, popup, scheme, result) {
     const text = (await p.evaluate(textContrast)).filter(row => row.ratio < 4.5);
     assert.deepEqual(text, [], "after switching the site to " + next);
   }
-  assert.deepEqual((await own("[data-sb-source], [data-sb-backdrop]")).filter(id => !/late|promoted|empty/.test(id)), protectedIds);
+  assert.deepEqual((await own(kept)).filter(id => !/late|promoted|empty/.test(id) && !known.includes(id)),
+    protectedIds.filter(id => !known.includes(id)));
   await p.evaluate(() => document.querySelector("#late").remove());
   result.checks = "passed";
 }
@@ -168,7 +215,7 @@ async function sketchbook(p, popup, scheme, result) {
 async function run(scheme) {
   const p = await tab(url, scheme);
   try {
-    await p.send("Emulation.setDeviceMetricsOverride", { width: 1000, height: 2100, deviceScaleFactor: 1, mobile: false });
+    await p.send("Emulation.setDeviceMetricsOverride", { width: 1000, height: 2800, deviceScaleFactor: 1, mobile: false });
     // The page loads before the emulated color scheme applies.
     await p.evaluate(value => window.setScheme(value), scheme);
     const result = (report[scheme] = {});
@@ -184,20 +231,44 @@ async function run(scheme) {
     await frames(p);
     result.themed = await measure(p);
     if (!process.env.NO_CAPTURE) await snapshot(p, theme + "-" + scheme);
-    if (theme === "sketchbook") {
-      check(result.themed, result.original, "Graphite");
+    if (presets) {
+      check(result.themed, result.original, presets[0][1]);
       assert.deepEqual(await p.evaluate(boxes), layout, "The theme moved page content");
-      await sketchbook(p, popup, scheme, result);
+      await protection(p, popup, scheme, result);
     }
     await click(popup, "#toggle");
     await until(() => popup.e('document.querySelector("#toggle").getAttribute("aria-checked")==="false"'));
     await closePopup(popup);
-    if (theme === "sketchbook") {
-      assert.equal(await p.evaluate(() => [...document.querySelectorAll("*")].flatMap(el => el.getAttributeNames())
-        .filter(name => name.startsWith("data-sb")).length), 0);
+    if (presets) {
+      assert.equal(await p.evaluate(prefix => [...document.querySelectorAll("*")].flatMap(el => el.getAttributeNames())
+        .filter(name => name.startsWith(prefix)).length, prefix), 0);
       assert.deepEqual(await p.evaluate(boxes), layout);
     }
     assert.deepEqual(p.pageErrors, []);
+  } finally {
+    await p.close();
+  }
+}
+
+// A long conversation is themed in many batches. Every message must come out the
+// same, wherever a batch happens to end.
+async function long(scheme) {
+  const p = await tab(url, scheme);
+  try {
+    await p.send("Emulation.setDeviceMetricsOverride", { width: 1000, height: 1200, deviceScaleFactor: 1, mobile: false });
+    await p.evaluate(value => {
+      window.setScheme(value);
+      const parts = ["#markdown", "#code", "#status"].map(id => document.querySelector(id));
+      for (let i = 0; i < 40; i++) document.querySelector("main").append(...parts.map(part => part.cloneNode(true)));
+    }, scheme);
+    const popup = await ready(p);
+    await select(popup, p, presets[0][0]);
+    await click(popup, "#toggle");
+    await p.waitFor(name => document.documentElement.dataset[name], marker);
+    await frames(p, 60);
+    const text = await p.evaluate(textContrast);
+    await closePopup(popup);
+    return { texts: text.length, failures: text.filter(row => row.ratio < 4.5) };
   } finally {
     await p.close();
   }
@@ -207,6 +278,11 @@ try {
   for (const scheme of (process.env.SCHEMES || "dark,light").split(",")) {
     try {
       await run(scheme);
+      if (presets) {
+        const result = (report[scheme].long = await long(scheme));
+        console.log(theme, scheme, "long page texts", result.texts, "below 4.5:", result.failures.length);
+        assert.deepEqual(result.failures.slice(0, 5), [], "long page");
+      }
     } catch (error) {
       report[scheme] = { ...report[scheme], error: error.message };
       console.error(scheme, error.stack);
@@ -216,6 +292,7 @@ try {
       const value = report[scheme]?.[stage];
       if (!value) continue;
       console.log(theme, scheme, stage, "texts", value.texts, "below 4.5:", value.failures.length, "graphics", JSON.stringify(value.graphics));
+      console.log("    veils", Object.entries(value.veils).map(([id, { contrast, tone }]) => id + " " + contrast + "/" + tone).join("  "));
       for (const row of value.failures) console.log("   ", row.ratio, row.where, JSON.stringify(row.text));
     }
     await writeFile(join(evidence, theme + "-conversation.json"), JSON.stringify(report, null, 2));

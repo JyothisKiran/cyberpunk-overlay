@@ -112,6 +112,7 @@ These are the limits in the current code. Change them deliberately and record th
 | Sketchbook pointer | 80 samples, 10 marks | `sketchbook-input.js` |
 | Sketchbook canvases | 2.4 M backing pixels each | `sketchbook-graphics.js` `size` |
 | Moonless DOM batch | 5 ms, 320 elements | `moonless.js` `process` |
+| Moonless content check | 120 elements per drawing or code block, 6 ancestors and 24 pictures per overlay | `moonless-content.js` `sample`, `overPicture` |
 | Moonless outlines | 140 checked, 32 surfaces, 22 controls, 10 links | `moonless.js` `draw` |
 | Moonless pointer | 72 samples, 12 dispersions | `moonless-input.js` |
 | Moonless canvases | 2.1 M backing pixels each | `moonless-graphics.js` `resize` |

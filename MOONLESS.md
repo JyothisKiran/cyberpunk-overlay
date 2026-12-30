@@ -70,6 +70,7 @@ Early release, movement, text selection, dragging, scrolling, Escape or focus lo
 | --- | --- |
 | `moonless-settings.js` | Presets, control bounds and `normalize()` |
 | `moonless.js` | Entry, element roles, protected content, brush layer and smoke |
+| `moonless-content.js` | The site's own colors, readability checks and overlap with pictures |
 | `moonless-graphics.js` | Seeded brush strokes, smoke and canvas helpers |
 | `moonless-input.js` | Ink trail and click dispersion |
 | `moonless-slash.js` | Hold routing, slash timeline and artwork |
@@ -79,7 +80,26 @@ Early release, movement, text selection, dragging, scrolling, Escape or focus lo
 
 ## How it works
 
-**Protected content.** Code, charts, SVG, canvas and media keep their original colors. `preserve()` in `moonless.js` records each block's original text color and background, and adds a contrasting backdrop when needed.
+### Protected content
+
+`moonless-content.js` records each element's own colors while it is being classified, before any mark is written. `protect()` in `moonless.js` uses them:
+
+| Content | Result |
+| --- | --- |
+| Code that only follows the page's text | Stays in Moonless ink |
+| Code with its own colors or a light box, and labelled charts | Keeps the site's text color and background |
+| SVG and math | Follow Moonless when readable on black. Otherwise they keep the site's background |
+| Small, dark, colorless icons | Inverted to white |
+| Canvas, embeds and images that may be transparent, on light sites | Keep the site's background, placed on the wrapper when layers are stacked |
+| See-through elements on a picture | Keep their own look, including their contents |
+| Empty see-through layers over other content | No surface. Pale fades and scrims are inverted, so they fade into black |
+| Pale fades drawn by a pseudo-element | Inverted through a mark on their parent. A gloss on a picture stays |
+| Masks | An empty element with a fill is an icon. Any other mask only fades its contents |
+| Blended pictures | Keep the site's background behind them |
+
+"Readable" means 4.5:1 for text and 3:1 for chart shapes, or 1.6:1 for small icons. Plain code, SVG and math are judged after the last batch, when the text around them already has its new color. The page body is transparent, with the void on the root, so pictures placed behind the content stay visible. When the site switches between light and dark, its colors are read again.
+
+### Other parts
 
 **Hold routing.** `moonless-slash.js` registers one `session.longPress` and sends it to the standard slash or to Mugetsu. A successful hold skips only the decorative ink click. The native click still happens.
 

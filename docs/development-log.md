@@ -227,3 +227,24 @@ Accepted and closed by the owner on 2026-12-29, after all eight image checks pas
 **Results.** All regression suites passed on headless Chromium 159.0.8154.6. Scrolling past 300 pictures: 16.8 ms p95 (16.9 before) and 33.4 ms p99 (17.2 before). Streaming into about 9,500 elements: 17.0 ms p95 (16.8 before). ML-004 was found along the way.
 
 **Evidence:** `../cyberpunk-overlay-v1.3.4-evidence/sk-001/`
+
+## ML-004 — Moonless hard-to-read content
+
+Accepted and closed by the owner on 2026-12-30, after all 12 manual checks passed. The manifest stayed at 1.3.4. The fix was made on top of `c6d7c32`.
+
+**Causes.** Six, confirmed on the unchanged theme independently of SK-001, and listed in `KNOWN-ISSUES.md`. The most serious depended on timing: on pages themed in several batches, Moonless stored its own white ink as the site's text color.
+
+**Fix.** The new `moonless-content.js` holds the site's colors and judges readability, overlays and fades. `moonless.js` applies the rules, and judges plain code and drawings once, after the last batch. Judging them in every batch made a Wikipedia article take 2.5 s to theme instead of about 1.0 s.
+
+**Decisions**
+- Code that only follows the page's text stays in Moonless ink. Code with its own colors or a light box keeps the site's look.
+- Drawings change only when unreadable on black.
+- Pale fades are inverted instead of removed, so their shape stays.
+- Ink shading and smoke still cover pictures near the window edges. The image test checks pictures with those layers lifted, and again with them on.
+- The content code is separate from Sketchbook's to keep the themes isolated. Sharing it is CORE-004.
+
+**Results.** Headless Chromium 159.0.8154.6, 2026-12-29. `conversation` and `images` with `THEME=moonless` failed on `c6d7c32` and passed with the fix, and all regression suites passed. Unreadable texts on the long pages fell from 407 (light) and 123 (dark) to 0. Lost or changed pictures fell from 20 (light) and 18 (dark) of 51 layouts to 0. Streaming into about 9,700 elements stayed at 16.9 ms p95. The first screen of a GitHub README differed in 0.02% of pixels, and a Wikipedia article only where the white bars had been.
+
+SK-003, CY-004 and CORE-004 were found along the way.
+
+**Evidence:** `../cyberpunk-overlay-v1.3.4-evidence/ml-004/`

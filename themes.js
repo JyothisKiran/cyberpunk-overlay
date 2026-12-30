@@ -45,7 +45,7 @@
       model: globalThis.moonlessSettings,
       renderer: {
         styles: ["moonless.css"],
-        scripts: ["moonless-settings.js", "moonless-graphics.js", "moonless-fracture.js", "mugetsu.js", "moonless-slash.js", "moonless-input.js"],
+        scripts: ["moonless-settings.js", "moonless-graphics.js", "moonless-content.js", "moonless-fracture.js", "mugetsu.js", "moonless-slash.js", "moonless-input.js"],
         entry: "moonless.js",
       },
     },

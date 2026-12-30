@@ -6,6 +6,7 @@ Release history of DOM Overlay. Dates are commit dates. Detailed checkpoints fro
 
 - Fixed code, charts, embeds, transparent images and fading or gradient text that became unreadable in Sketchbook, mainly on dark pages (SK-001).
 - Fixed images that disappeared behind grey or beige areas in Sketchbook. With Image sketch off, pictures no longer get paper grain or pencil strokes (SK-001).
+- Fixed text, code, charts and images that became hidden or unreadable in Moonless, including white fading bars and white text on light code blocks (ML-004).
 - Added readability and image tests for chat-style pages, and a DevTools diagnostic for missing images.
 - Added shared agent instructions, a backlog, known issues, a roadmap and organized technical documentation.
 

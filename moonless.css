@@ -18,12 +18,17 @@
     --ml-white: #fff;
   }
   :where(html[data-ml]) {
+    /* The void is painted on the root. An opaque body would hide pictures that a
+       site places behind its content with a negative z-index. */
+    & body:not([data-ml-source]) { background: transparent !important; }
     & [data-ml-ink] {
       color: var(--ml-white) !important;
       text-shadow: none !important;
     }
     & [data-ml-ink="muted"] { color: #c1c1c5 !important; }
     & [data-ml-ink="mask"] { background-color: var(--ml-white) !important; }
+    /* Gradient lettering is transparent text over a background the theme removes. */
+    & [data-ml-ink="clip"] { -webkit-text-fill-color: currentcolor !important; }
     & [data-ml-surface] {
       border-color: #69696d !important;
       background-image: none !important;
@@ -33,10 +38,10 @@
     & [data-ml-surface="shadow"] { background-color: var(--ml-shadow) !important; }
     & [data-ml-surface="ash"] { background-color: var(--ml-ash) !important; }
     & [data-ml-surface="field"] { background-color: var(--ml-void) !important; caret-color: var(--ml-white) !important; }
-    & [data-ml-source] {
-      color: attr(data-ml-source type(<color>), #f5f5f5) !important;
-      background-color: attr(data-ml-backdrop type(<color>), #121214) !important;
-    }
+    & [data-ml-source] { color: attr(data-ml-source type(<color>), #f5f5f5) !important; }
+    & [data-ml-backdrop] { background-color: attr(data-ml-backdrop type(<color>), #121214) !important; }
+    /* A site's own color-scheme on an embed still wins over this rule. */
+    &[data-ml-scheme="light"] :is([data-ml-source], [data-ml-backdrop]) { color-scheme: light; }
     & [data-ml-ink]:is(a[href], [role=link]) {
       text-decoration-line: underline !important;
       text-underline-offset: .2em !important;
@@ -57,6 +62,8 @@
     & [data-ml-ink]:is(input[type=checkbox], input[type=radio], input[type=range]) { accent-color: #ddd !important; }
     & [data-ml-ink]::selection { color: #fff !important; background-color: #56304a !important; }
     & [data-ml-logo="light"] { filter: invert(1) !important; }
+    /* Fades into a light page become fades into the void. */
+    & [data-ml-fade="self"], & [data-ml-fade~="before"]::before, & [data-ml-fade~="after"]::after { filter: invert(1) !important; }
     & > [data-ml-layer] {
       all: initial !important;
       display: block !important;

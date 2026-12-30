@@ -21,12 +21,15 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 | [CORE-001](#core-001-settings-upgrade-acceptance) | Settings upgrade acceptance | P2 | Manual acceptance pending |
 | [CY-001](#cy-001-intermittent-rendering-stalls) | Intermittent rendering stalls | P2 | Deferred |
 | [CY-002](#cy-002-dom-ripple-latency) | DOM ripple latency | P2 | Deferred |
-| [ML-004](#ml-004-moonless-hard-to-read-content) | Moonless hard-to-read content | P2 | Planned |
+| [SK-003](#sk-003-sketchbook-hidden-text-and-icons) | Sketchbook hidden text and icons | P2 | Planned |
+| [CY-004](#cy-004-cyberpunk-light-page-content) | Cyberpunk light-page content | P2 | Planned |
 | [QA-002](#qa-002-browser-compatibility) | Browser compatibility | P3 | Planned |
 | [CORE-002](#core-002-outdated-names-in-the-manifest) | Outdated names in the manifest | P3 | Planned |
 | [CORE-003](#core-003-minimum-chrome-version) | Minimum Chrome version | P3 | Planned |
+| [CORE-004](#core-004-shared-content-protection) | Shared content protection | P3 | Planned |
 | [DOC-001](#doc-001-cross-agent-repository-preparation) | Cross-agent repository preparation | P1 | Manual acceptance pending |
 | [SK-001](#sk-001-sketchbook-content-rendering-in-chatgpt) | Sketchbook content rendering in ChatGPT | P1 | Accepted, closed |
+| [ML-004](#ml-004-moonless-hard-to-read-content) | Moonless hard-to-read content | P2 | Accepted, closed |
 
 ## Moonless
 
@@ -36,7 +39,7 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 - **Acceptance criteria:** Every Mugetsu step in the manual acceptance list passes, and the owner confirms.
 - **Files:** `mugetsu.js`, `moonless-slash.js`, `moonless-fracture.js`, `moonless-settings.js`
 - **Dependencies:** Owner with a physical mouse.
-- **Validation:** Implemented in v1.3.4. The full `tests/mugetsu.mjs` fixture run passed on 2026-12-29.
+- **Validation:** Implemented in v1.3.4. The full `tests/mugetsu.mjs` fixture run passed on 2026-12-29. The owner reported Mugetsu working during the ML-004 check on 2026-12-30. The individual steps are not confirmed.
 
 ### ML-002: Moonless Slash acceptance
 
@@ -44,7 +47,7 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 - **Acceptance criteria:** Every Slash step in the manual acceptance list passes, and the owner confirms.
 - **Files:** `moonless-slash.js`, `moonless-fracture.js`, `moonless-input.js`, `runtime.js`
 - **Dependencies:** Owner with a physical mouse.
-- **Validation:** Implemented in v1.3.3. `tests/slash.mjs` passed on both fixtures on 2026-12-29.
+- **Validation:** Implemented in v1.3.3. `tests/slash.mjs` passed on both fixtures on 2026-12-29. The owner reported the standard slash working during the ML-004 check on 2026-12-30. The individual steps are not confirmed.
 
 ### ML-001: Moonless theme acceptance
 
@@ -52,15 +55,15 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 - **Acceptance criteria:** Every Moonless theme step in the manual acceptance list passes, and the owner confirms.
 - **Files:** `moonless.js`, `moonless.css`, `moonless-graphics.js`, `moonless-input.js`
 - **Dependencies:** The ChatGPT step needs QA-001 access.
-- **Validation:** Implemented in v1.3.2. `tests/moonless.mjs` passed on both fixtures on 2026-12-29.
+- **Validation:** Implemented in v1.3.2. `tests/moonless.mjs` passed on both fixtures on 2026-12-29. The readability step passed under ML-004 on 2026-12-30. Presets, ink marks and image treatments are not confirmed.
 
 ### ML-004: Moonless hard-to-read content
 
-- **Scope:** Fix fading containers, gradient lettering, and light-page charts and tinted code in Moonless. Check whether Cyberpunk needs the chart fix too.
-- **Acceptance criteria:** `tests/conversation.mjs` passes with `THEME=moonless` in both schemes, using the same thresholds as Sketchbook. Moonless looks the same elsewhere.
-- **Files:** `moonless.js`, `moonless.css`, `tests/conversation.mjs`
+- **Scope:** Find and fix content that Moonless hides: fading areas, Markdown, syntax colors, visualizations, images and overlays. Check whether Cyberpunk has the same problems.
+- **Acceptance criteria:** `tests/conversation.mjs` and `tests/images.mjs` pass with `THEME=moonless` in both schemes, using the same text and chart thresholds as Sketchbook. Moonless looks the same elsewhere. The slash and Mugetsu suites pass. The owner confirms on real pages.
+- **Files:** `moonless.js`, `moonless-content.js`, `moonless.css`, `themes.js`, `tests/conversation.*`, `tests/images.mjs`
 - **Dependencies:** None.
-- **Validation:** Confirmed on the fixture on 2026-12-29. Not started.
+- **Validation:** **Accepted by the owner on 2026-12-30 and closed.** All 12 manual checks passed, with no remaining failures reported. Both tests fail on `c6d7c32` and pass with the fix, and all regression suites passed on 2026-12-29. The Cyberpunk findings are in CY-004. Accepted limitations are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md#platform-and-design-limitations).
 
 ## Sketchbook
 
@@ -79,6 +82,14 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 - **Files:** `sketchbook*.js`, `sketchbook.css`
 - **Dependencies:** None.
 - **Validation:** Implemented in v1.3.1. `tests/sketchbook.mjs` passed on both fixtures on 2026-12-29. The owner accepted content rendering in ChatGPT under SK-001. The other Sketchbook steps are not confirmed.
+
+### SK-003: Sketchbook hidden text and icons
+
+- **Scope:** Fix text hidden below click layers and scrims, dark fade bars, icons with a fixed fill, and code contrast after class changes.
+- **Acceptance criteria:** The Sketchbook exceptions marked SK-003 in `tests/conversation.mjs` are removed and the suite passes. `tests/images.mjs` still passes.
+- **Files:** `sketchbook.js`, `sketchbook-content.js`, `sketchbook.css`, `tests/conversation.mjs`
+- **Dependencies:** None. ML-004 has working solutions to follow.
+- **Validation:** Confirmed on the fixture on 2026-12-29. Not started.
 
 ## Cyberpunk
 
@@ -106,6 +117,14 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 - **Dependencies:** CY-001 and CY-002 may affect the result.
 - **Validation:** `tests/interaction.mjs` and `tests/visual.mjs` passed on the fixtures on 2026-12-29.
 
+### CY-004: Cyberpunk light-page content
+
+- **Scope:** Keep charts, dark drawings and icons visible on light pages, and stop white fade bars. Measure image layouts too.
+- **Acceptance criteria:** `tests/conversation.mjs` asserts `THEME=cyberpunk` in both schemes with the shared thresholds, and passes. Cyberpunk looks the same elsewhere.
+- **Files:** `overlay.js`, `overlay.css`, `tests/conversation.mjs`, `tests/images.mjs`
+- **Dependencies:** None.
+- **Validation:** Confirmed on the fixture on 2026-12-29. Not started.
+
 ## Shared runtime and validation
 
 ### QA-001: Authenticated ChatGPT compatibility
@@ -114,7 +133,7 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 - **Acceptance criteria:** Each theme's result is recorded with its preset, color scheme and any defects.
 - **Files:** None unless a defect is found.
 - **Dependencies:** Needs the owner's signed-in browser. Agents must not capture or store conversation content.
-- **Validation:** Incomplete. The owner confirmed Sketchbook text, charts and images on 2026-12-29 (SK-001). Cyberpunk and Moonless have not been checked.
+- **Validation:** Incomplete. The owner confirmed Sketchbook text, charts and images on 2026-12-29 (SK-001). Cyberpunk has not been checked. Moonless passed streaming, chart, image and light/dark checks on 2026-12-30 (ML-004), but the report does not say whether that was in signed-in ChatGPT or which preset was used.
 
 ### CORE-001: Settings upgrade acceptance
 
@@ -147,6 +166,14 @@ The task list for all agents. Defect evidence is in [KNOWN-ISSUES.md](KNOWN-ISSU
 - **Files:** `manifest.json`, `README.md`
 - **Dependencies:** QA-002.
 - **Validation:** Not started. Found during the DOC-001 audit.
+
+### CORE-004: Shared content protection
+
+- **Scope:** `sketchbook-content.js` and `moonless-content.js` solve the same problem with similar code. Consider one shared module before adding a third for CY-004.
+- **Acceptance criteria:** One implementation serves every theme that needs it, each theme keeps its own palette and rules, and all suites pass.
+- **Files:** `sketchbook-content.js`, `moonless-content.js`, `themes.js`
+- **Dependencies:** Best decided together with SK-003 and CY-004.
+- **Validation:** Not started.
 
 ## Documentation
 

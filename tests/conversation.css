@@ -10,6 +10,9 @@ button { background: transparent; color: inherit; border: 1px solid #77777a; bor
 .dark #chip { background: #424242; }
 #tinted { color: #9a3412; background: rgb(0 0 0 / .06); }
 .dark #tinted { color: #ffd7b5; background: rgb(255 255 255 / .12); }
+#modern { color: oklch(0.2 0 0); }
+.dark #modern { color: oklch(0.94 0 0); }
+.solid { fill: var(--text); }
 table { border-collapse: collapse; }
 td, th { border: 1px solid #77777a; padding: 4px 10px; }
 pre { margin: 10px 0; white-space: pre-wrap; }
@@ -34,6 +37,13 @@ svg, canvas, iframe, img { vertical-align: top; border: 0; }
 .cover { width: 320px; padding: 20px; background: #09203d url(/landscape); color: #ffffff; }
 .cover :is(h3, p) { margin: 0; }
 .fade { max-height: 40px; overflow: auto; mask-image: linear-gradient(#000 70%, transparent); }
+.veiled { position: relative; width: 320px; height: 60px; margin-bottom: 8px; }
+.veiled p { margin: 0; }
+.veil, .after::after { position: absolute; inset: 14px 0 0; background: linear-gradient(transparent, var(--page) 70%); pointer-events: none; }
+.after::after { content: ""; }
+.stretch { position: absolute; inset: 0; width: 100%; border: 0; }
+.scrim { position: absolute; inset: 0; background: rgb(255 255 255 / .2); }
+.dark .scrim { background: rgb(0 0 0 / .2); }
 .shimmer { background: linear-gradient(90deg, #8e8ea0, #ababad); background-clip: text; -webkit-text-fill-color: transparent; }
 .mask { display: inline-block; width: 18px; height: 18px; background: var(--text); mask-image: url(/grid.svg); }
 .paper { background: #fdf6e3; color: #333333; padding: 10px; }

@@ -24,6 +24,7 @@ for (const [name, type] of [
   ["conversation.js", "text/javascript"],
   ["embed.html", "text/html"],
   ["drawing.svg", "image/svg+xml"],
+  ["sketch.svg", "image/svg+xml"],
   ["images.html", "text/html"],
   ["images.css", "text/css"],
   ["images.js", "text/javascript"],

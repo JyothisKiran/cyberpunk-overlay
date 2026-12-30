@@ -13,9 +13,10 @@ Finish manual acceptance of what is already built before adding features.
 
 ## Next: stabilization release
 
-1. **ML-004**, which covers readability problems in Moonless similar to SK-001. The SK-001 fixes are accepted and ready to ship.
-2. **CY-001 and CY-002** together, starting with measurement changes. Neither has a confirmed cause yet.
-3. **CORE-002**, a small manifest text fix that suits any release.
+1. **SK-001 and ML-004** are accepted and ready to ship.
+2. **SK-003 and CY-004**, smaller readability problems found on the way. Decide on **CORE-004** first, so the solution is not written a third time.
+3. **CY-001 and CY-002** together, starting with measurement changes. Neither has a confirmed cause yet.
+4. **CORE-002**, a small manifest text fix that suits any release.
 
 ## Later
 
